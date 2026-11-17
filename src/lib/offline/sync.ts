@@ -8,7 +8,25 @@ import {
   getOutboxMutations,
   deleteOutboxMutation,
   getOutboxCount,
+  getAllCachedKeys,
 } from "./db";
+
+export const CORE_OFFLINE_ENDPOINTS = [
+  "/api/today",
+  "/api/projects",
+  "/api/tasks",
+  "/api/activity-logs",
+  "/api/time-entries",
+];
+
+export interface OfflineReadiness {
+  cachedCount: number;
+  total: number;
+  percentage: number;
+  isReady: boolean;
+  isWarming: boolean;
+  missingEndpoints: string[];
+}
 
 /**
  * Universal offline-aware fetch wrapper
@@ -46,7 +64,11 @@ export async function offlineFetch(
         // Clone response to cache into IndexedDB
         const clone = res.clone();
         clone.json().then((data) => {
-          setCachedResponse(url, data);
+          setCachedResponse(url, data).then(() => {
+            if (typeof window !== "undefined") {
+              window.dispatchEvent(new Event("daily:cache_updated"));
+            }
+          });
         }).catch(() => {});
       }
       return res;
@@ -135,6 +157,60 @@ export async function offlineFetch(
 }
 
 /**
+ * Check how many core endpoints are cached in IndexedDB
+ */
+export async function checkOfflineReadiness(): Promise<OfflineReadiness> {
+  const cachedKeys = await getAllCachedKeys();
+  const missing = CORE_OFFLINE_ENDPOINTS.filter(
+    (endpoint) => !cachedKeys.some((k) => k === endpoint || k.startsWith(endpoint))
+  );
+  const cachedCount = CORE_OFFLINE_ENDPOINTS.length - missing.length;
+  const total = CORE_OFFLINE_ENDPOINTS.length;
+  const percentage = Math.round((cachedCount / total) * 100);
+
+  return {
+    cachedCount,
+    total,
+    percentage,
+    isReady: cachedCount >= total,
+    isWarming: false,
+    missingEndpoints: missing,
+  };
+}
+
+/**
+ * Pre-warm missing core endpoints into IndexedDB
+ */
+export async function warmOfflineCache(): Promise<OfflineReadiness> {
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    return checkOfflineReadiness();
+  }
+
+  const current = await checkOfflineReadiness();
+  if (current.isReady) return current;
+
+  await Promise.allSettled(
+    current.missingEndpoints.map(async (url) => {
+      try {
+        const res = await fetch(url);
+        if (res.ok) {
+          const data = await res.json();
+          await setCachedResponse(url, data);
+        }
+      } catch {
+        // ignore
+      }
+    })
+  );
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("daily:cache_updated"));
+  }
+
+  return checkOfflineReadiness();
+}
+
+/**
  * Replay queued mutations from IndexedDB outbox to the backend
  */
 export async function syncOutbox(): Promise<{ synced: number; failed: number }> {
@@ -190,10 +266,33 @@ export function useOfflineSync() {
   const [isOnline, setIsOnline] = useState<boolean>(true);
   const [pendingCount, setPendingCount] = useState<number>(0);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [readiness, setReadiness] = useState<OfflineReadiness>({
+    cachedCount: 0,
+    total: CORE_OFFLINE_ENDPOINTS.length,
+    percentage: 0,
+    isReady: false,
+    isWarming: false,
+    missingEndpoints: CORE_OFFLINE_ENDPOINTS,
+  });
 
   const refreshPendingCount = useCallback(async () => {
     const count = await getOutboxCount();
     setPendingCount(count);
+  }, []);
+
+  const refreshReadiness = useCallback(async () => {
+    const r = await checkOfflineReadiness();
+    setReadiness(r);
+  }, []);
+
+  const warmCache = useCallback(async () => {
+    setReadiness((prev) => ({ ...prev, isWarming: true }));
+    try {
+      const updated = await warmOfflineCache();
+      setReadiness(updated);
+    } finally {
+      setReadiness((prev) => ({ ...prev, isWarming: false }));
+    }
   }, []);
 
   const triggerSync = useCallback(async () => {
@@ -212,35 +311,51 @@ export function useOfflineSync() {
 
     setIsOnline(navigator.onLine);
     refreshPendingCount();
+    refreshReadiness();
+
+    // Background warming if online
+    if (navigator.onLine) {
+      warmOfflineCache().then((r) => setReadiness(r)).catch(() => {});
+    }
 
     const handleOnline = () => {
       setIsOnline(true);
       triggerSync();
+      warmCache();
     };
 
     const handleOffline = () => {
       setIsOnline(false);
+      refreshReadiness();
     };
 
     const handleOutboxUpdate = () => {
       refreshPendingCount();
     };
 
+    const handleCacheUpdate = () => {
+      refreshReadiness();
+    };
+
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
     window.addEventListener("daily:outbox_updated", handleOutboxUpdate);
+    window.addEventListener("daily:cache_updated", handleCacheUpdate);
 
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
       window.removeEventListener("daily:outbox_updated", handleOutboxUpdate);
+      window.removeEventListener("daily:cache_updated", handleCacheUpdate);
     };
-  }, [triggerSync, refreshPendingCount]);
+  }, [triggerSync, refreshPendingCount, refreshReadiness, warmCache]);
 
   return {
     isOnline,
     pendingCount,
     isSyncing,
     triggerSync,
+    readiness,
+    warmCache,
   };
 }

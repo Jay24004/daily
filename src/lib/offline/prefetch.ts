@@ -86,6 +86,9 @@ export async function prefetchRouteAndApis(
           const data = await res.json();
           // Write to IndexedDB cache for instant 0ms access
           await setCachedResponse(apiUrl, data);
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new Event("daily:cache_updated"));
+          }
         }
       } catch {
         // Silently catch prefetch network errors

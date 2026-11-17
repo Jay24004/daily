@@ -183,3 +183,25 @@ export async function getOutboxCount(): Promise<number> {
     return 0;
   }
 }
+
+/**
+ * Get all cached URL keys from api_cache
+ */
+export async function getAllCachedKeys(): Promise<string[]> {
+  try {
+    const db = await getIDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction("api_cache", "readonly");
+      const store = tx.objectStore("api_cache");
+      const req = store.getAllKeys();
+
+      req.onsuccess = () => {
+        const keys = req.result;
+        resolve((keys as string[]) || []);
+      };
+      req.onerror = () => resolve([]);
+    });
+  } catch {
+    return [];
+  }
+}
