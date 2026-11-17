@@ -79,17 +79,13 @@ export function TodaysWorkView() {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-amber-400">
-            <Calendar className="h-3.5 w-3.5" />
-            <span>Today's Work Agenda</span>
-          </div>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-100">
+          <h2 className="text-xl font-bold tracking-tight text-zinc-100">
             {todayFormatted}
           </h2>
-          <p className="mt-1 text-xs text-zinc-400">
-            Aggregated tasks across all active projects matching today's timeline, pins, and deadlines.
+          <p className="mt-0.5 text-xs text-zinc-400">
+            Tasks scheduled for today, pinned items, and overdue work.
           </p>
         </div>
 

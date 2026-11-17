@@ -215,9 +215,9 @@ export function QuickAddTaskModal({
                 className="mt-1 h-9 w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 text-sm text-zinc-200 focus:outline-none focus:border-zinc-500"
               >
                 <option value="low">Low</option>
-                <option value="medium">Normal (Medium)</option>
-                <option value="high">High ⚡</option>
-                <option value="urgent">Urgent 🚨</option>
+                <option value="medium">Normal</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
               </select>
             </div>
             <div className="flex items-center pt-5">

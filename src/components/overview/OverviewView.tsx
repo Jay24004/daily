@@ -120,28 +120,24 @@ export function OverviewView() {
       {/* Overview Header */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-amber-400">
-            <LayoutDashboard className="h-3.5 w-3.5" />
-            <span>Workspace Executive Overview</span>
-          </div>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-100">
-            Overview & Productivity Command
+          <h2 className="text-xl font-bold tracking-tight text-zinc-100">
+            Overview
           </h2>
-          <p className="mt-1 text-xs text-zinc-400">
-            High-level metrics, 25/5 Pomodoro focus sprints, and cross-project trajectory.
+          <p className="mt-0.5 text-xs text-zinc-400">
+            Project progress, daily agenda, and focus tracking.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Link href="/">
             <Button variant="outline" size="sm">
-              <CalendarCheck className="h-4 w-4" />
+              <CalendarCheck className="h-3.5 w-3.5" />
               <span>Today's Work</span>
             </Button>
           </Link>
           <Link href="/projects">
             <Button variant="primary" size="sm">
-              <FolderKanban className="h-4 w-4" />
+              <FolderKanban className="h-3.5 w-3.5" />
               <span>All Projects</span>
             </Button>
           </Link>
@@ -209,30 +205,28 @@ export function OverviewView() {
       {/* Main Two-Column Section: Pomodoro Sprint & Today's Top Work */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Column: Pomodoro 25/5 Sprint Widget (5 cols) */}
-        <div className="lg:col-span-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-200 flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-amber-400" /> 25m Focus / 5m Rest (Pomodoro)
-            </h3>
-          </div>
+        <div className="lg:col-span-5 space-y-2.5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            Focus Timer
+          </h3>
           <PomodoroWidget />
         </div>
 
         {/* Right Column: Today's Work Snapshot (7 cols) */}
-        <div className="lg:col-span-7 space-y-3">
+        <div className="lg:col-span-7 space-y-2.5">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-200 flex items-center gap-2">
-              <CalendarCheck className="h-4 w-4 text-amber-400" /> Today's Focus Agenda ({todaysTasks.length})
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Today's Agenda ({todaysTasks.length})
             </h3>
             <Link
               href="/"
-              className="text-xs text-sky-400 hover:text-sky-300 flex items-center gap-1 transition-colors"
+              className="text-xs text-zinc-400 hover:text-zinc-200 flex items-center gap-1 transition-colors"
             >
-              Open Full Today Tab <ArrowRight className="h-3 w-3" />
+              View All <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
 
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3">
+          <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-4 space-y-3">
             {todaysTasks.length === 0 ? (
               <div className="p-8 text-center text-xs text-zinc-500">
                 No active tasks scheduled for today. Pin tasks or add deadlines to populate Today's agenda.

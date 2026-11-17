@@ -243,9 +243,9 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
                       <div
                         key={t.id}
                         className={cn(
-                          "group rounded-lg border bg-zinc-900/80 p-3.5 transition-all hover:border-zinc-700 shadow-sm",
+                          "group rounded-lg border bg-zinc-900/80 p-3.5 transition-colors hover:border-zinc-700",
                           isTimerRunning
-                            ? "border-emerald-500/60 bg-zinc-900 shadow-emerald-950/20"
+                            ? "border-emerald-500/60 bg-zinc-900"
                             : stage.isDoneStage
                             ? "border-zinc-800/40 opacity-75"
                             : "border-zinc-800"

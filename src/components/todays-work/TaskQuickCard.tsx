@@ -93,9 +93,9 @@ export function TaskQuickCard({
   return (
     <div
       className={cn(
-        "group relative rounded-xl border bg-zinc-900/60 p-4 transition-all duration-200 hover:border-zinc-700/80 hover:bg-zinc-900/90",
+        "group relative rounded-xl border bg-zinc-900/60 p-4 transition-colors hover:border-zinc-700/80 hover:bg-zinc-900/90",
         isTimerRunningOnThisTask
-          ? "border-emerald-600/60 shadow-lg shadow-emerald-950/20 bg-zinc-900/90"
+          ? "border-emerald-600/60 bg-zinc-900/90"
           : isOverdue
           ? "border-rose-900/40 bg-rose-950/10"
           : isCompleted
@@ -233,7 +233,7 @@ export function TaskQuickCard({
               variant="destructive"
               size="sm"
               onClick={() => stopTimer()}
-              className="h-7 text-xs font-semibold shadow-md shadow-emerald-950"
+              className="h-7 text-xs font-semibold"
             >
               <Square className="h-3 w-3 fill-current" />
               <span>{formatDuration(elapsedSeconds)}</span>

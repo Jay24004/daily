@@ -78,7 +78,7 @@ export function PomodoroWidget({ className }: PomodoroWidgetProps) {
   return (
     <div
       className={cn(
-        "rounded-2xl border border-zinc-800 bg-zinc-950/80 p-5 shadow-xl backdrop-blur-md",
+        "rounded-xl border border-zinc-800 bg-zinc-950 p-5",
         className
       )}
     >
@@ -160,15 +160,15 @@ export function PomodoroWidget({ className }: PomodoroWidgetProps) {
             </span>
             <span
               className={cn(
-                "mt-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+                "mt-1 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase",
                 currentConfig.bgBadge
               )}
             >
               {pomodoroPhase === "focus"
-                ? "Deep Work"
+                ? "Focus"
                 : pomodoroPhase === "short_break"
-                ? "Rest Break"
-                : "Recharge"}
+                ? "Short Break"
+                : "Long Break"}
             </span>
           </div>
         </div>
@@ -179,7 +179,7 @@ export function PomodoroWidget({ className }: PomodoroWidgetProps) {
         <label className="text-[11px] font-medium text-zinc-400 flex items-center justify-between">
           <span>Target Task:</span>
           {pomodoroTaskId && (
-            <span className="text-amber-400 text-[10px]">Auto-logs 25m on finish</span>
+            <span className="text-zinc-500 text-[10px]">Auto-logs 25m on finish</span>
           )}
         </label>
         <select
@@ -215,7 +215,7 @@ export function PomodoroWidget({ className }: PomodoroWidgetProps) {
 
         {pomodoroIsRunning ? (
           <Button
-            variant="amber"
+            variant="secondary"
             size="md"
             onClick={pausePomodoro}
             className="h-10 px-6 font-semibold"
@@ -228,10 +228,10 @@ export function PomodoroWidget({ className }: PomodoroWidgetProps) {
             variant="primary"
             size="md"
             onClick={resumePomodoro}
-            className="h-10 px-6 font-semibold shadow-md shadow-amber-950/20"
+            className="h-10 px-6 font-semibold"
           >
             <Play className="h-4 w-4 fill-current mr-1.5" />
-            {pomodoroTimeLeft === pomodoroDuration ? "Start 25m Focus" : "Resume"}
+            {pomodoroTimeLeft === pomodoroDuration ? "Start Focus" : "Resume"}
           </Button>
         )}
 

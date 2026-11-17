@@ -29,35 +29,30 @@ export function Sidebar({ onQuickAdd }: SidebarProps) {
       href: "/overview",
       icon: LayoutDashboard,
       match: pathname === "/overview",
-      accent: "text-amber-400",
     },
     {
       label: "Today's Work",
       href: "/",
       icon: CalendarCheck,
       match: pathname === "/",
-      accent: "text-amber-400",
     },
     {
       label: "Projects",
       href: "/projects",
       icon: FolderKanban,
       match: pathname.startsWith("/projects"),
-      accent: "text-sky-400",
     },
     {
       label: "Activity & Focus",
       href: "/activity",
       icon: Flame,
       match: pathname.startsWith("/activity"),
-      accent: "text-emerald-400",
     },
     {
       label: "MCP & Chatbots",
       href: "/settings/mcp",
       icon: Bot,
       match: pathname.startsWith("/settings"),
-      accent: "text-violet-400",
     },
   ];
 
@@ -110,7 +105,7 @@ export function Sidebar({ onQuickAdd }: SidebarProps) {
                   : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
               )}
             >
-              <Icon className={cn("h-4 w-4", item.match ? item.accent : "text-zinc-400")} />
+              <Icon className={cn("h-4 w-4", item.match ? "text-zinc-100" : "text-zinc-500")} />
               <span>{item.label}</span>
             </Link>
           );

@@ -186,9 +186,9 @@ export function TaskEditModal({
                 className="mt-1 h-9 w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 text-xs text-zinc-200 focus:outline-none"
               >
                 <option value="low">Low</option>
-                <option value="medium">Normal (Medium)</option>
-                <option value="high">High ⚡</option>
-                <option value="urgent">Urgent 🚨</option>
+                <option value="medium">Normal</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
               </select>
             </div>
           </div>

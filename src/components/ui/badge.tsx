@@ -40,9 +40,9 @@ export function Badge({ className, variant = "default", ...props }: BadgeProps) 
 export function PriorityBadge({ priority }: { priority: string }) {
   switch (priority?.toLowerCase()) {
     case "urgent":
-      return <Badge variant="rose">🚨 Urgent</Badge>;
+      return <Badge variant="rose">Urgent</Badge>;
     case "high":
-      return <Badge variant="amber">⚡ High</Badge>;
+      return <Badge variant="amber">High</Badge>;
     case "medium":
       return <Badge variant="sky">Normal</Badge>;
     case "low":

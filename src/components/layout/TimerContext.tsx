@@ -233,7 +233,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
                   action: "manual",
                   taskId: pomodoroTaskId,
                   durationMinutes: 25,
-                  notes: "Completed 25-min Pomodoro focus session 🍅",
+                  notes: "Completed 25-min Pomodoro focus session",
                 }),
               }).catch(() => {});
             }

@@ -106,16 +106,16 @@ export function ProjectList() {
                   <div className="flex items-start justify-between gap-3">
                     <span
                       className={cn(
-                        "inline-flex h-3 w-3 rounded-full",
+                        "inline-flex h-2.5 w-2.5 rounded-full",
                         p.color === "amber"
-                          ? "bg-amber-400 shadow-sm shadow-amber-500/50"
+                          ? "bg-amber-400"
                           : p.color === "emerald"
-                          ? "bg-emerald-400 shadow-sm shadow-emerald-500/50"
+                          ? "bg-emerald-400"
                           : p.color === "rose"
-                          ? "bg-rose-400 shadow-sm shadow-rose-500/50"
+                          ? "bg-rose-400"
                           : p.color === "violet"
-                          ? "bg-violet-400 shadow-sm shadow-violet-500/50"
-                          : "bg-sky-400 shadow-sm shadow-sky-500/50"
+                          ? "bg-violet-400"
+                          : "bg-sky-400"
                       )}
                     />
                     <ArrowRight className="h-4 w-4 text-zinc-600 transition-transform group-hover:translate-x-1 group-hover:text-zinc-300" />
