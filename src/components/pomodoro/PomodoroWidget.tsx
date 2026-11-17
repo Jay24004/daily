@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useTimer, PomodoroPhase } from "@/components/layout/TimerContext";
 import { Button } from "@/components/ui/button";
-import { Play, Pause, RotateCcw, SkipForward, Coffee, Sparkles, CheckCircle2 } from "lucide-react";
+import { Play, Pause, RotateCcw, SkipForward, Coffee, Clock, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface PomodoroWidgetProps {
@@ -52,7 +52,7 @@ export function PomodoroWidget({ className }: PomodoroWidgetProps) {
   > = {
     focus: {
       label: "Focus (25m)",
-      icon: Sparkles,
+      icon: Clock,
       color: "text-amber-400",
       ringColor: "#f59e0b",
       bgBadge: "bg-amber-950/50 border-amber-800/40 text-amber-300",

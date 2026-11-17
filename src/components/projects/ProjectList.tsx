@@ -4,8 +4,8 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { CreateProjectModal } from "./CreateProjectModal";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Plus, FolderKanban, ArrowRight, CheckCircle2, ListTodo } from "lucide-react";
+import { CardSkeleton } from "@/components/ui/skeleton";
+import { Plus, FolderKanban, ArrowRight, ListTodo } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function ProjectList() {
@@ -39,13 +39,13 @@ export function ProjectList() {
         <div>
           <div className="flex items-center gap-2 text-xs font-medium text-sky-400">
             <FolderKanban className="h-3.5 w-3.5" />
-            <span>Workspace Projects</span>
+            <span>Projects</span>
           </div>
           <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-100">
-            Projects & Task Boards
+            Projects
           </h2>
           <p className="mt-1 text-xs text-zinc-400">
-            Manage your project goals, customize workflow stages, and schedule tasks.
+            Project boards, workflow stages, and task tracking.
           </p>
         </div>
 
@@ -60,10 +60,12 @@ export function ProjectList() {
         </Button>
       </div>
 
-      {/* Loading state */}
+      {/* Loading Skeleton Grid */}
       {loading && (
-        <div className="flex h-48 items-center justify-center text-sm text-zinc-500">
-          Loading projects...
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <CardSkeleton key={i} />
+          ))}
         </div>
       )}
 
@@ -75,7 +77,7 @@ export function ProjectList() {
           </div>
           <h3 className="mt-3 text-sm font-semibold text-zinc-200">No projects yet</h3>
           <p className="mt-1 text-xs text-zinc-500 max-w-sm">
-            Create your first project to start organizing tasks, tracking time, and visualizing progress.
+            Create a project to organize tasks, track time, and visualize progress.
           </p>
           <Button
             onClick={() => setIsCreateOpen(true)}

@@ -43,13 +43,13 @@ export function Sidebar({ onQuickAdd }: SidebarProps) {
       match: pathname.startsWith("/projects"),
     },
     {
-      label: "Activity & Focus",
+      label: "Activity",
       href: "/activity",
       icon: Flame,
       match: pathname.startsWith("/activity"),
     },
     {
-      label: "MCP & Chatbots",
+      label: "MCP Server",
       href: "/settings/mcp",
       icon: Bot,
       match: pathname.startsWith("/settings"),
@@ -71,7 +71,7 @@ export function Sidebar({ onQuickAdd }: SidebarProps) {
           </div>
           <div>
             <h1 className="text-sm font-semibold tracking-tight text-zinc-100">Daily Tracker</h1>
-            <p className="text-[10px] text-zinc-500 font-medium">Personal & MCP Ready</p>
+            <p className="text-[10px] text-zinc-500 font-medium">Personal Workspace</p>
           </div>
         </Link>
       </div>

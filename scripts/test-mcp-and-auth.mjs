@@ -92,7 +92,8 @@ async function runTestSuite() {
   assert(prodCompose.includes("external: true"), "'internal' network declared as external");
 
   const devCompose = fs.readFileSync("docker-compose.dev.yml", "utf8");
-  assert(devCompose.includes('"3000:3000"'), "Dev compose exposes 3000:3000 to host");
+  assert(!devCompose.includes("3000:3000"), "Dev compose does NOT run app container (runs on host)");
+  assert(devCompose.includes("daily-db-dev"), "Dev compose defines daily-db-dev database container");
   assert(devCompose.includes('"5432:5432"'), "Dev compose exposes 5432:5432 to host");
 
   console.log(`\n=== All ${passed} Tests Passed Successfully! (${failed} failed) ===`);

@@ -13,31 +13,9 @@ services:
       - daily_dev_db_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-daily_user} -d ${POSTGRES_DB:-daily_db}"]
-      interval: 5s
-      timeout: 5s
+      interval: 3s
+      timeout: 3s
       retries: 5
-
-  daily-app-dev:
-    build:
-      context: .
-      dockerfile: Dockerfile.dev
-    container_name: daily-app-dev
-    restart: unless-stopped
-    ports:
-      - "3000:3000"
-    environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-daily_user}:${POSTGRES_PASSWORD:-daily_pass}@daily-db-dev:5432/${POSTGRES_DB:-daily_db}
-      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
-      APP_PASSWORD: ${APP_PASSWORD:-admin}
-      JWT_SECRET: ${JWT_SECRET:-super_secret_jwt_and_session_signing_key_at_least_32_chars_long}
-      NODE_ENV: development
-    volumes:
-      - .:/app
-      - /app/node_modules
-      - /app/.next
-    depends_on:
-      daily-db-dev:
-        condition: service_healthy
 
 volumes:
   daily_dev_db_data:

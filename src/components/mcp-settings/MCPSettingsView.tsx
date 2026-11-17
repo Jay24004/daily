@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton, TableRowSkeleton } from "@/components/ui/skeleton";
 import {
   Bot,
   Copy,
@@ -13,7 +14,6 @@ import {
   Terminal,
   Trash2,
   RefreshCw,
-  ExternalLink,
 } from "lucide-react";
 import { MCP_TOOLS } from "@/lib/mcp/tools";
 
@@ -62,7 +62,7 @@ export function MCPSettingsView() {
   };
 
   const handleRevokeClient = async (clientId: string) => {
-    if (!confirm("Revoke this MCP chatbot client? It will lose access until re-authorized.")) return;
+    if (!confirm("Revoke this MCP client? It will lose access until re-authorized.")) return;
     await fetch(`/api/oauth/clients?clientId=${clientId}`, { method: "DELETE" });
     fetchClients();
   };
@@ -129,13 +129,13 @@ export function MCPSettingsView() {
       <div>
         <div className="flex items-center gap-2 text-xs font-medium text-violet-400">
           <Bot className="h-3.5 w-3.5" />
-          <span>Model Context Protocol & Chatbot Hub</span>
+          <span>Model Context Protocol</span>
         </div>
         <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-100">
-          MCP Server, DCR & OpenID Connect
+          MCP Server Settings
         </h2>
         <p className="mt-1 text-xs text-zinc-400">
-          Connect ChatGPT, Gemini, or Claude to your personal tracker with Dynamic Client Registration (RFC 7591) and OpenID auth.
+          Endpoint and discovery configurations for Model Context Protocol assistants.
         </p>
       </div>
 
@@ -146,7 +146,7 @@ export function MCPSettingsView() {
             <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
               <Globe className="h-4 w-4 text-violet-400" /> MCP SSE/HTTP Endpoint
             </span>
-            <Badge variant="emerald">Live & Ready</Badge>
+            <Badge variant="emerald">Active</Badge>
           </div>
           <div className="flex items-center justify-between rounded-lg bg-zinc-950 p-2.5 font-mono text-xs text-zinc-300 border border-zinc-800">
             <span className="truncate">{baseUrl}/api/mcp</span>
@@ -184,14 +184,14 @@ export function MCPSettingsView() {
         </div>
       </div>
 
-      {/* Chatbot Setup Guide */}
+      {/* Integration Setup Guide */}
       <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-5 space-y-3">
         <h3 className="text-sm font-semibold text-zinc-200 flex items-center gap-2">
-          <Key className="h-4 w-4 text-amber-400" /> How to Connect Gemini or ChatGPT
+          <Key className="h-4 w-4 text-amber-400" /> Integration Setup
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-zinc-400">
           <div className="space-y-1.5 rounded-lg border border-zinc-800/80 bg-zinc-900/40 p-3.5">
-            <span className="font-semibold text-zinc-200 block">1. Dynamic Client Registration (DCR)</span>
+            <span className="font-semibold text-zinc-200 block">1. Dynamic Client Registration (RFC 7591)</span>
             <p>
               When an MCP client registers, it sends a POST request to <code className="text-zinc-300 bg-zinc-800 px-1 rounded">/api/oauth/register</code> with its redirect URIs. The server automatically issues a unique client ID and credentials.
             </p>
@@ -209,7 +209,7 @@ export function MCPSettingsView() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-300">
-            Registered OAuth Clients ({clients.length})
+            Registered OAuth Clients ({loading ? "..." : clients.length})
           </h3>
           <Button variant="ghost" size="sm" onClick={fetchClients}>
             <RefreshCw className="h-3.5 w-3.5" />
@@ -218,7 +218,13 @@ export function MCPSettingsView() {
         </div>
 
         <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 overflow-hidden">
-          {clients.length === 0 ? (
+          {loading ? (
+            <div className="divide-y divide-zinc-800/60 p-1">
+              {Array.from({ length: 2 }).map((_, i) => (
+                <TableRowSkeleton key={i} />
+              ))}
+            </div>
+          ) : clients.length === 0 ? (
             <div className="p-8 text-center text-xs text-zinc-500">
               No external chatbot clients registered yet. When a chatbot connects via DCR, it will appear here.
             </div>
@@ -254,12 +260,12 @@ export function MCPSettingsView() {
         </div>
       </div>
 
-      {/* Interactive MCP Tool Test Console */}
+      {/* Tool Test Console */}
       <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Terminal className="h-4 w-4 text-emerald-400" />
           <h3 className="text-sm font-semibold text-zinc-200">
-            Interactive MCP Tool Test Console
+            Tool Test Console
           </h3>
         </div>
 

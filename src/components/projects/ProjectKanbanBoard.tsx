@@ -7,7 +7,8 @@ import { QuickAddTaskModal } from "@/components/todays-work/QuickAddTaskModal";
 import { TaskEditModal } from "./TaskEditModal";
 import { StageSettingsModal } from "./StageSettingsModal";
 import { Button } from "@/components/ui/button";
-import { Badge, PriorityBadge } from "@/components/ui/badge";
+import { PriorityBadge } from "@/components/ui/badge";
+import { Skeleton, KanbanColumnSkeleton } from "@/components/ui/skeleton";
 import { useTimer } from "@/components/layout/TimerContext";
 import {
   ChevronLeft,
@@ -15,7 +16,6 @@ import {
   Settings2,
   Calendar,
   CheckCircle2,
-  Clock,
   Play,
   Square,
   ArrowLeft,
@@ -85,15 +85,35 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
   };
 
   const handleDeleteProject = async () => {
-    if (!confirm(`Are you sure you want to delete project "${project?.name}"?`)) return;
+    if (!confirm(`Delete project "${project?.name}"?`)) return;
     await fetch(`/api/projects/${projectId}`, { method: "DELETE" });
     router.push("/projects");
   };
 
   if (loading && !project) {
     return (
-      <div className="flex h-64 items-center justify-center text-sm text-zinc-500">
-        Loading board...
+      <div className="flex flex-col h-[calc(100vh-6rem)] space-y-4">
+        {/* Header Skeleton */}
+        <div className="flex flex-col gap-3 pb-4 border-b border-zinc-800/80 sm:flex-row sm:items-center sm:justify-between shrink-0">
+          <div className="space-y-2">
+            <Skeleton className="h-3 w-28" />
+            <Skeleton className="h-6 w-48" />
+            <Skeleton className="h-3 w-72" />
+          </div>
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-8 w-28" />
+            <Skeleton className="h-8 w-24" />
+          </div>
+        </div>
+
+        {/* Columns Skeleton */}
+        <div className="flex-1 overflow-x-auto pt-4 pb-2">
+          <div className="flex gap-4 h-full min-w-max items-start">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <KanbanColumnSkeleton key={i} />
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
@@ -141,7 +161,7 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
               {project.name}
             </h2>
             <span className="text-xs text-zinc-500 font-mono">
-              ({tasks.length} total tasks)
+              ({tasks.length} tasks)
             </span>
           </div>
           {project.description && (

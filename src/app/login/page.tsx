@@ -92,7 +92,7 @@ function LoginForm() {
         </form>
 
         <div className="mt-6 text-center text-[11px] text-zinc-600">
-          Personal app running on Docker & MCP Ready
+          Personal Workspace
         </div>
       </div>
     </div>

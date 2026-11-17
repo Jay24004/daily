@@ -4,15 +4,13 @@ import React, { useState, useEffect, useCallback } from "react";
 import { TaskQuickCard } from "./TaskQuickCard";
 import { QuickAddTaskModal } from "./QuickAddTaskModal";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Skeleton, CardSkeleton } from "@/components/ui/skeleton";
 import {
   CalendarCheck,
   Plus,
   AlertCircle,
-  Sparkles,
   CheckCircle2,
-  Calendar,
-  Layers,
+  Clock,
 } from "lucide-react";
 
 export function TodaysWorkView() {
@@ -38,7 +36,6 @@ export function TodaysWorkView() {
         setCounts(data.counts || {});
       }
 
-      // Also fetch projects/stages to populate stage selectors
       const projRes = await fetch("/api/projects");
       if (projRes.ok) {
         const projData = await projRes.json();
@@ -71,21 +68,21 @@ export function TodaysWorkView() {
 
   const todayFormatted = new Date().toLocaleDateString(undefined, {
     weekday: "long",
-    month: "long",
+    month: "short",
     day: "numeric",
     year: "numeric",
   });
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
+      {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-zinc-100">
             {todayFormatted}
           </h2>
           <p className="mt-0.5 text-xs text-zinc-400">
-            Tasks scheduled for today, pinned items, and overdue work.
+            Tasks scheduled for today, active items, and overdue work.
           </p>
         </div>
 
@@ -94,65 +91,80 @@ export function TodaysWorkView() {
             onClick={() => setIsAddModalOpen(true)}
             variant="primary"
             size="sm"
-            className="shadow-sm"
           >
             <Plus className="h-4 w-4" />
-            <span>Add Task for Today</span>
+            <span>Add Task</span>
           </Button>
         </div>
       </div>
 
       {/* Metrics Row */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-rose-900/40 bg-zinc-900/60 p-3.5">
-          <div className="flex items-center justify-between text-xs text-rose-300 font-medium">
-            <span>Overdue Attention</span>
-            <AlertCircle className="h-4 w-4" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-rose-400">{counts.overdue}</div>
+      {loading ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3.5 space-y-2">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-7 w-12" />
+            </div>
+          ))}
         </div>
-
-        <div className="rounded-xl border border-amber-900/40 bg-zinc-900/60 p-3.5">
-          <div className="flex items-center justify-between text-xs text-amber-300 font-medium">
-            <span>Active Focus</span>
-            <Sparkles className="h-4 w-4" />
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3.5">
+            <div className="flex items-center justify-between text-xs text-zinc-400 font-medium">
+              <span>Overdue</span>
+              <AlertCircle className="h-4 w-4 text-rose-400" />
+            </div>
+            <div className="mt-2 text-2xl font-bold text-rose-400 font-mono">{counts.overdue}</div>
           </div>
-          <div className="mt-2 text-2xl font-bold text-amber-400">{counts.activeFocus}</div>
-        </div>
 
-        <div className="rounded-xl border border-sky-900/40 bg-zinc-900/60 p-3.5">
-          <div className="flex items-center justify-between text-xs text-sky-300 font-medium">
-            <span>Scheduled Today</span>
-            <CalendarCheck className="h-4 w-4" />
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3.5">
+            <div className="flex items-center justify-between text-xs text-zinc-400 font-medium">
+              <span>In Progress</span>
+              <Clock className="h-4 w-4 text-amber-400" />
+            </div>
+            <div className="mt-2 text-2xl font-bold text-amber-400 font-mono">{counts.activeFocus}</div>
           </div>
-          <div className="mt-2 text-2xl font-bold text-sky-400">{counts.scheduled}</div>
-        </div>
 
-        <div className="rounded-xl border border-emerald-900/40 bg-zinc-900/60 p-3.5">
-          <div className="flex items-center justify-between text-xs text-emerald-300 font-medium">
-            <span>Completed Today</span>
-            <CheckCircle2 className="h-4 w-4" />
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3.5">
+            <div className="flex items-center justify-between text-xs text-zinc-400 font-medium">
+              <span>Scheduled</span>
+              <CalendarCheck className="h-4 w-4 text-sky-400" />
+            </div>
+            <div className="mt-2 text-2xl font-bold text-sky-400 font-mono">{counts.scheduled}</div>
           </div>
-          <div className="mt-2 text-2xl font-bold text-emerald-400">{counts.completed}</div>
-        </div>
-      </div>
 
-      {/* Loading state */}
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3.5">
+            <div className="flex items-center justify-between text-xs text-zinc-400 font-medium">
+              <span>Completed</span>
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            </div>
+            <div className="mt-2 text-2xl font-bold text-emerald-400 font-mono">{counts.completed}</div>
+          </div>
+        </div>
+      )}
+
+      {/* Loading Skeletons */}
       {loading && (
-        <div className="flex h-48 items-center justify-center text-sm text-zinc-500">
-          Loading today's agenda...
+        <div className="space-y-4">
+          <Skeleton className="h-4 w-32" />
+          <div className="grid gap-3">
+            {[1, 2, 3].map((i) => (
+              <CardSkeleton key={i} />
+            ))}
+          </div>
         </div>
       )}
 
       {/* Empty State */}
       {!loading && tasks.length === 0 && (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800 p-12 text-center">
-          <div className="rounded-full bg-zinc-900 p-3 text-zinc-400 border border-zinc-800">
-            <CalendarCheck className="h-6 w-6 text-amber-400" />
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-800 p-12 text-center">
+          <div className="rounded-lg bg-zinc-900 p-2.5 text-zinc-400 border border-zinc-800">
+            <CalendarCheck className="h-5 w-5 text-zinc-400" />
           </div>
           <h3 className="mt-3 text-sm font-semibold text-zinc-200">No tasks for today</h3>
           <p className="mt-1 text-xs text-zinc-500 max-w-sm">
-            Everything is clear! Tasks scheduled for today, pinned tasks, or overdue items from any project will show up here.
+            Tasks scheduled for today, in progress, or overdue across any project will appear here.
           </p>
           <Button
             onClick={() => setIsAddModalOpen(true)}
@@ -161,7 +173,7 @@ export function TodaysWorkView() {
             className="mt-4"
           >
             <Plus className="h-3.5 w-3.5" />
-            Create Today's Task
+            Add Task
           </Button>
         </div>
       )}
@@ -173,9 +185,9 @@ export function TodaysWorkView() {
           {overdueTasks.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-rose-500"></span>
-                <h3 className="text-sm font-semibold uppercase tracking-wider text-rose-400">
-                  Overdue Incomplete ({overdueTasks.length})
+                <span className="h-1.5 w-1.5 rounded-full bg-rose-500"></span>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-rose-400">
+                  Overdue ({overdueTasks.length})
                 </h3>
               </div>
               <div className="grid gap-3">
@@ -195,9 +207,9 @@ export function TodaysWorkView() {
           {activeAndScheduledTasks.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-amber-400"></span>
-                <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-200">
-                  Today's Active Focus & Scheduled ({activeAndScheduledTasks.length})
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                  Tasks ({activeAndScheduledTasks.length})
                 </h3>
               </div>
               <div className="grid gap-3">
@@ -217,8 +229,8 @@ export function TodaysWorkView() {
           {completedTasks.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
-                <h3 className="text-sm font-semibold uppercase tracking-wider text-emerald-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
                   Completed Today ({completedTasks.length})
                 </h3>
               </div>

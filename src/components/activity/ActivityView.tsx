@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Skeleton, TableRowSkeleton } from "@/components/ui/skeleton";
 import {
   Flame,
   Clock,
@@ -86,13 +86,13 @@ export function ActivityView() {
         <div>
           <div className="flex items-center gap-2 text-xs font-medium text-emerald-400">
             <Flame className="h-3.5 w-3.5" />
-            <span>Activity & Time Tracker</span>
+            <span>Activity</span>
           </div>
           <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-100">
-            Productivity & Audit History
+            Activity & Time Logs
           </h2>
           <p className="mt-1 text-xs text-zinc-400">
-            Track time sessions, visualize consistency heatmaps, and audit project activities.
+            Track focus sessions, visualize 60-day consistency, and review activity history.
           </p>
         </div>
 
@@ -108,41 +108,60 @@ export function ActivityView() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-zinc-400">
-            <span>Total Recorded Focus</span>
-            <Clock className="h-4 w-4 text-emerald-400" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-zinc-100 font-mono">
-            {formatDuration(totalTrackedSeconds)}
-          </div>
-        </div>
+        {loading ? (
+          <>
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-2">
+              <Skeleton className="h-3.5 w-32" />
+              <Skeleton className="h-7 w-24" />
+            </div>
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-2">
+              <Skeleton className="h-3.5 w-36" />
+              <Skeleton className="h-7 w-20" />
+            </div>
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-2">
+              <Skeleton className="h-3.5 w-32" />
+              <Skeleton className="h-7 w-16" />
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-zinc-400">
+                <span>Total Recorded Focus</span>
+                <Clock className="h-4 w-4 text-emerald-400" />
+              </div>
+              <div className="mt-2 text-2xl font-bold text-zinc-100 font-mono">
+                {formatDuration(totalTrackedSeconds)}
+              </div>
+            </div>
 
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-zinc-400">
-            <span>Tracked Work Sessions</span>
-            <Calendar className="h-4 w-4 text-sky-400" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-zinc-100">
-            {timeEntries.length} sessions
-          </div>
-        </div>
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-zinc-400">
+                <span>Tracked Sessions</span>
+                <Calendar className="h-4 w-4 text-sky-400" />
+              </div>
+              <div className="mt-2 text-2xl font-bold text-zinc-100">
+                {timeEntries.length} sessions
+              </div>
+            </div>
 
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-zinc-400">
-            <span>Logged Project Actions</span>
-            <Layers className="h-4 w-4 text-amber-400" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-zinc-100">
-            {logs.length} events
-          </div>
-        </div>
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-zinc-400">
+                <span>Logged Events</span>
+                <Layers className="h-4 w-4 text-amber-400" />
+              </div>
+              <div className="mt-2 text-2xl font-bold text-zinc-100">
+                {logs.length} events
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
-      {/* Pomodoro Focus Sprint Widget */}
+      {/* Pomodoro Focus Timer */}
       <div className="space-y-2">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-          25m Focus / 5m Rest (Pomodoro Technique)
+          Focus Timer
         </h3>
         <PomodoroWidget />
       </div>
@@ -151,7 +170,7 @@ export function ActivityView() {
       <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
-            60-Day Activity & Focus Density
+            60-Day Activity
           </h3>
           <div className="flex items-center gap-1.5 text-[10px] text-zinc-500">
             <span>Less</span>
@@ -165,17 +184,25 @@ export function ActivityView() {
         </div>
 
         <div className="overflow-x-auto pb-2">
-          <div className="flex flex-wrap gap-1.5 min-w-[500px]">
-            {heatmap.map((cell) => (
-              <div
-                key={cell.date}
-                className={`h-4 w-4 rounded-sm border transition-transform hover:scale-125 cursor-pointer ${getHeatmapColor(
-                  cell.level
-                )}`}
-                title={`${cell.date}: ${cell.count} actions, ${cell.minutes}m tracked`}
-              />
-            ))}
-          </div>
+          {loading ? (
+            <div className="flex flex-wrap gap-1.5 min-w-[500px]">
+              {Array.from({ length: 60 }).map((_, i) => (
+                <Skeleton key={i} className="h-4 w-4 rounded-sm" />
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-1.5 min-w-[500px]">
+              {heatmap.map((cell) => (
+                <div
+                  key={cell.date}
+                  className={`h-4 w-4 rounded-sm border transition-transform hover:scale-125 cursor-pointer ${getHeatmapColor(
+                    cell.level
+                  )}`}
+                  title={`${cell.date}: ${cell.count} actions, ${cell.minutes}m tracked`}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -184,11 +211,17 @@ export function ActivityView() {
         {/* Time Entries Table */}
         <div className="space-y-3">
           <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-300">
-            Recent Time Logs
+            Time Entries
           </h3>
 
           <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 overflow-hidden">
-            {timeEntries.length === 0 ? (
+            {loading ? (
+              <div className="divide-y divide-zinc-800/60 p-1">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <TableRowSkeleton key={i} />
+                ))}
+              </div>
+            ) : timeEntries.length === 0 ? (
               <div className="p-8 text-center text-xs text-zinc-500">
                 No time entries logged yet. Start a timer or click Manual Time Log.
               </div>
@@ -241,11 +274,23 @@ export function ActivityView() {
         {/* Activity Timeline */}
         <div className="space-y-3">
           <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-300">
-            Activity Audit Timeline
+            Activity Log
           </h3>
 
           <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-4 max-h-96 overflow-y-auto">
-            {logs.length === 0 ? (
+            {loading ? (
+              <div className="space-y-4">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <Skeleton className="h-3 w-3 rounded-full" />
+                    <div className="space-y-1 flex-1">
+                      <Skeleton className="h-3.5 w-3/4" />
+                      <Skeleton className="h-2.5 w-1/3" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : logs.length === 0 ? (
               <div className="text-center p-6 text-xs text-zinc-500">
                 No activity recorded yet.
               </div>
