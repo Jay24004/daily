@@ -81,7 +81,7 @@ export default function RootLayout({
         <TimerProvider>
           <ClientAppShell>
             <ActiveTimerBar />
-            <main className="p-6 max-w-7xl mx-auto">{children}</main>
+            <main className="p-6 max-w-[1600px] w-full mx-auto">{children}</main>
           </ClientAppShell>
         </TimerProvider>
       </body>

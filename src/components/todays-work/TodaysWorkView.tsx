@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { TaskQuickCard } from "./TaskQuickCard";
 import { QuickAddTaskModal } from "./QuickAddTaskModal";
+import { PomodoroWidget } from "@/components/pomodoro/PomodoroWidget";
 import { Button } from "@/components/ui/button";
 import { Skeleton, CardSkeleton } from "@/components/ui/skeleton";
 import {
@@ -11,6 +12,8 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
+  Target,
+  Flame,
 } from "lucide-react";
 
 export function TodaysWorkView() {
@@ -72,6 +75,9 @@ export function TodaysWorkView() {
     day: "numeric",
     year: "numeric",
   });
+
+  const completionPercent =
+    counts.total > 0 ? Math.round((counts.completed / counts.total) * 100) : 0;
 
   return (
     <div className="space-y-6">
@@ -144,45 +150,46 @@ export function TodaysWorkView() {
         </div>
       )}
 
-      {/* Loading Skeletons */}
-      {loading && (
-        <div className="space-y-4">
-          <Skeleton className="h-4 w-32" />
-          <div className="grid gap-3">
-            {[1, 2, 3].map((i) => (
-              <CardSkeleton key={i} />
-            ))}
-          </div>
-        </div>
-      )}
+      {/* Main 2-Column Responsive Layout */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+        {/* Left Column: Tasks Section (8 cols) */}
+        <div className="space-y-6 lg:col-span-7 xl:col-span-8">
+          {/* Loading Skeletons */}
+          {loading && (
+            <div className="space-y-4">
+              <Skeleton className="h-4 w-32" />
+              <div className="grid gap-3">
+                {[1, 2, 3].map((i) => (
+                  <CardSkeleton key={i} />
+                ))}
+              </div>
+            </div>
+          )}
 
-      {/* Empty State */}
-      {!loading && tasks.length === 0 && (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-800 p-12 text-center">
-          <div className="rounded-lg bg-zinc-900 p-2.5 text-zinc-400 border border-zinc-800">
-            <CalendarCheck className="h-5 w-5 text-zinc-400" />
-          </div>
-          <h3 className="mt-3 text-sm font-semibold text-zinc-200">No tasks for today</h3>
-          <p className="mt-1 text-xs text-zinc-500 max-w-sm">
-            Tasks scheduled for today, in progress, or overdue across any project will appear here.
-          </p>
-          <Button
-            onClick={() => setIsAddModalOpen(true)}
-            variant="secondary"
-            size="sm"
-            className="mt-4"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Task
-          </Button>
-        </div>
-      )}
+          {/* Empty State */}
+          {!loading && tasks.length === 0 && (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-800 p-12 text-center">
+              <div className="rounded-lg bg-zinc-900 p-2.5 text-zinc-400 border border-zinc-800">
+                <CalendarCheck className="h-5 w-5 text-zinc-400" />
+              </div>
+              <h3 className="mt-3 text-sm font-semibold text-zinc-200">No tasks for today</h3>
+              <p className="mt-1 text-xs text-zinc-500 max-w-sm">
+                Tasks scheduled for today, in progress, or overdue across any project will appear here.
+              </p>
+              <Button
+                onClick={() => setIsAddModalOpen(true)}
+                variant="secondary"
+                size="sm"
+                className="mt-4"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Task
+              </Button>
+            </div>
+          )}
 
-      {/* Content Groups */}
-      {!loading && tasks.length > 0 && (
-        <div className="space-y-6">
           {/* Overdue Section */}
-          {overdueTasks.length > 0 && (
+          {!loading && overdueTasks.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-rose-500"></span>
@@ -204,7 +211,7 @@ export function TodaysWorkView() {
           )}
 
           {/* Active & Scheduled Section */}
-          {activeAndScheduledTasks.length > 0 && (
+          {!loading && activeAndScheduledTasks.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
@@ -226,7 +233,7 @@ export function TodaysWorkView() {
           )}
 
           {/* Completed Today Section */}
-          {completedTasks.length > 0 && (
+          {!loading && completedTasks.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
@@ -247,7 +254,48 @@ export function TodaysWorkView() {
             </div>
           )}
         </div>
-      )}
+
+        {/* Right Column: Focus Timer & Today's Summary (4 cols) */}
+        <div className="space-y-4 lg:col-span-5 xl:col-span-4 lg:sticky lg:top-4">
+          {/* Focus Timer Widget */}
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+              <Target className="h-3.5 w-3.5 text-amber-400" />
+              <span>Focus Timer (25m / 5m)</span>
+            </h3>
+            <PomodoroWidget />
+          </div>
+
+          {/* Daily Velocity Card */}
+          <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-4 space-y-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-zinc-300 flex items-center gap-1.5">
+                <Flame className="h-3.5 w-3.5 text-emerald-400" />
+                <span>Today's Progress</span>
+              </span>
+              <span className="font-mono text-zinc-400">{completionPercent}%</span>
+            </div>
+
+            <div className="h-2 w-full rounded-full bg-zinc-900 overflow-hidden border border-zinc-800">
+              <div
+                className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                style={{ width: `${completionPercent}%` }}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-1 text-xs text-zinc-400">
+              <div className="rounded-lg bg-zinc-900/60 p-2.5 border border-zinc-800/80">
+                <span className="text-[10px] text-zinc-500 uppercase font-semibold block">Total Active</span>
+                <span className="text-base font-bold text-zinc-100 font-mono">{counts.total}</span>
+              </div>
+              <div className="rounded-lg bg-zinc-900/60 p-2.5 border border-zinc-800/80">
+                <span className="text-[10px] text-zinc-500 uppercase font-semibold block">Done Today</span>
+                <span className="text-base font-bold text-emerald-400 font-mono">{counts.completed}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Quick Add Modal */}
       <QuickAddTaskModal

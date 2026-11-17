@@ -3,6 +3,13 @@
 import React, { useState } from "react";
 import { Badge, PriorityBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useTimer } from "@/components/layout/TimerContext";
 import {
   Play,
@@ -41,8 +48,8 @@ export function TaskQuickCard({
   const isOverdue = task.isOverdue;
 
   // Handle stage change directly from card
-  const handleStageChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newStageId = e.target.value;
+  const handleStageChange = async (newStageId: string) => {
+    if (!newStageId || newStageId === task.stageId) return;
     await fetch(`/api/tasks/${task.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -215,17 +222,24 @@ export function TaskQuickCard({
         {/* Right Section: Stage Selector & Stopwatch Actions */}
         <div className="flex flex-col items-end gap-2 shrink-0">
           {/* Stage Dropdown Selector */}
-          <select
+          <Select
             value={task.stageId}
-            onChange={handleStageChange}
-            className="h-7 rounded-md border border-zinc-800 bg-zinc-950 px-2 text-xs font-medium text-zinc-300 focus:outline-none focus:border-zinc-600"
+            onValueChange={handleStageChange}
           >
-            {stages.map((st: any) => (
-              <option key={st.id} value={st.id}>
-                {st.name}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className="h-7 w-[124px] bg-zinc-950 border-zinc-800 text-xs">
+              <SelectValue placeholder="Stage" />
+            </SelectTrigger>
+            <SelectContent>
+              {(stages.filter((st: any) => !st.projectId || st.projectId === task.projectId).length > 0
+                ? stages.filter((st: any) => !st.projectId || st.projectId === task.projectId)
+                : stages
+              ).map((st: any) => (
+                <SelectItem key={st.id} value={st.id}>
+                  {st.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
           {/* Stopwatch Button */}
           {isTimerRunningOnThisTask ? (

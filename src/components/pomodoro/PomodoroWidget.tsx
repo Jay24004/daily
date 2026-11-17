@@ -3,6 +3,13 @@
 import React, { useState, useEffect } from "react";
 import { useTimer, PomodoroPhase } from "@/components/layout/TimerContext";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Play, Pause, RotateCcw, SkipForward, Coffee, Clock, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -176,29 +183,33 @@ export function PomodoroWidget({ className }: PomodoroWidgetProps) {
 
       {/* Linked Task Selector */}
       <div className="mb-4">
-        <label className="text-[11px] font-medium text-zinc-400 flex items-center justify-between">
+        <label className="text-[11px] font-medium text-zinc-400 flex items-center justify-between mb-1">
           <span>Target Task:</span>
           {pomodoroTaskId && (
             <span className="text-zinc-500 text-[10px]">Auto-logs 25m on finish</span>
           )}
         </label>
-        <select
-          value={pomodoroTaskId || ""}
-          onChange={(e) => {
-            const tId = e.target.value;
+        <Select
+          value={pomodoroTaskId || "none"}
+          onValueChange={(val) => {
+            const tId = val === "none" ? undefined : val;
             const t = tasks.find((item) => item.id === tId);
-            startPomodoro(tId || undefined, t?.title || undefined);
+            startPomodoro(tId, t?.title);
             if (!pomodoroIsRunning) pausePomodoro();
           }}
-          className="mt-1 h-8 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 text-xs text-zinc-200 focus:outline-none focus:border-zinc-600"
         >
-          <option value="">General Focus (No specific task)</option>
-          {tasks.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.title}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger className="h-8 w-full bg-zinc-900 border-zinc-800 text-xs">
+            <SelectValue placeholder="General Focus (No specific task)" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">General Focus (No specific task)</SelectItem>
+            {tasks.map((t) => (
+              <SelectItem key={t.id} value={t.id}>
+                {t.title}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Control Buttons */}

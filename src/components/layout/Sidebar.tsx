@@ -112,15 +112,8 @@ export function Sidebar({ onQuickAdd }: SidebarProps) {
         })}
       </nav>
 
-      {/* Footer Info & Logout */}
+      {/* Footer & Logout */}
       <div className="mt-auto border-t border-zinc-900 pt-3">
-        <div className="mb-2 flex items-center justify-between px-2 text-xs text-zinc-500">
-          <span className="flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-            Server: Online
-          </span>
-          <span className="font-mono text-[10px] text-zinc-600">v1.0.0</span>
-        </div>
         <button
           onClick={handleLogout}
           className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-zinc-500 transition-colors hover:bg-zinc-900 hover:text-zinc-300"

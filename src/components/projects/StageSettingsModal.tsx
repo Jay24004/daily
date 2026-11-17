@@ -10,6 +10,13 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 
 interface StageSettingsModalProps {
@@ -136,17 +143,18 @@ export function StageSettingsModal({
               placeholder="e.g. In QA / Testing"
               className="h-8 text-xs flex-1"
             />
-            <select
-              value={newStageAccent}
-              onChange={(e) => setNewStageAccent(e.target.value)}
-              className="h-8 rounded-lg border border-zinc-800 bg-zinc-950 px-2 text-xs text-zinc-300 focus:outline-none"
-            >
-              {accents.map((acc) => (
-                <option key={acc} value={acc}>
-                  {acc.charAt(0).toUpperCase() + acc.slice(1)}
-                </option>
-              ))}
-            </select>
+            <Select value={newStageAccent} onValueChange={setNewStageAccent}>
+              <SelectTrigger className="h-8 w-28 rounded-lg border border-zinc-800 bg-zinc-950 px-2 text-xs text-zinc-300">
+                <SelectValue placeholder="Accent" />
+              </SelectTrigger>
+              <SelectContent>
+                {accents.map((acc) => (
+                  <SelectItem key={acc} value={acc}>
+                    {acc.charAt(0).toUpperCase() + acc.slice(1)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <label className="flex items-center gap-2 text-xs text-zinc-400 cursor-pointer">
