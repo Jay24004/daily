@@ -22,6 +22,7 @@ import {
   ArrowRight,
   Trash2,
   Pin,
+  GripVertical,
 } from "lucide-react";
 import { cn, formatShortDate, formatDuration } from "@/lib/utils";
 
@@ -37,6 +38,10 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
   const [stages, setStages] = useState<any[]>([]);
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Drag and drop states
+  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
+  const [dragOverStageId, setDragOverStageId] = useState<string | null>(null);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isStageSettingsOpen, setIsStageSettingsOpen] = useState(false);
@@ -63,14 +68,26 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
     fetchProjectData();
   }, [fetchProjectData]);
 
-  // Move task to a new stage
+  // Move task to a new stage (with optimistic UI update)
   const handleMoveStage = async (taskId: string, newStageId: string) => {
-    await fetch(`/api/tasks/${taskId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ stageId: newStageId }),
-    });
-    fetchProjectData();
+    const task = tasks.find((t) => t.id === taskId);
+    if (!task || task.stageId === newStageId) return;
+
+    // Optimistic local state update
+    setTasks((prev) =>
+      prev.map((t) => (t.id === taskId ? { ...t, stageId: newStageId } : t))
+    );
+
+    try {
+      await fetch(`/api/tasks/${taskId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stageId: newStageId }),
+      });
+      fetchProjectData();
+    } catch {
+      fetchProjectData();
+    }
   };
 
   // Move task to adjacent stage (left or right)
@@ -208,7 +225,31 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
             return (
               <div
                 key={stage.id}
-                className="flex flex-col w-80 rounded-xl border border-zinc-800/80 bg-zinc-950/60 p-3 h-full max-h-full"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (dragOverStageId !== stage.id) setDragOverStageId(stage.id);
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                    setDragOverStageId(null);
+                  }
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const taskId = e.dataTransfer.getData("text/plain") || draggedTaskId;
+                  setDraggedTaskId(null);
+                  setDragOverStageId(null);
+                  if (taskId) {
+                    handleMoveStage(taskId, stage.id);
+                  }
+                }}
+                className={cn(
+                  "flex flex-col w-80 rounded-xl border bg-zinc-950/60 p-3 h-full max-h-full transition-colors duration-150",
+                  dragOverStageId === stage.id
+                    ? "border-sky-500/70 bg-sky-950/15 ring-2 ring-sky-500/20"
+                    : "border-zinc-800/80"
+                )}
               >
                 {/* Column Header */}
                 <div className="flex items-center justify-between pb-3 border-b border-zinc-800/60 shrink-0">
@@ -262,24 +303,36 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
                     return (
                       <div
                         key={t.id}
+                        draggable
+                        onDragStart={(e) => {
+                          setDraggedTaskId(t.id);
+                          e.dataTransfer.setData("text/plain", t.id);
+                          e.dataTransfer.effectAllowed = "move";
+                        }}
+                        onDragEnd={() => {
+                          setDraggedTaskId(null);
+                          setDragOverStageId(null);
+                        }}
                         className={cn(
-                          "group rounded-lg border bg-zinc-900/80 p-3.5 transition-colors hover:border-zinc-700",
+                          "group rounded-lg border bg-zinc-900/80 p-3.5 transition-all duration-150 hover:border-zinc-700 cursor-grab active:cursor-grabbing select-none",
                           isTimerRunning
                             ? "border-emerald-500/60 bg-zinc-900"
                             : stage.isDoneStage
                             ? "border-zinc-800/40 opacity-75"
-                            : "border-zinc-800"
+                            : "border-zinc-800",
+                          draggedTaskId === t.id && "opacity-30 border-dashed border-sky-400 scale-[0.98]"
                         )}
                       >
-                        {/* Priority & Pin header */}
+                        {/* Priority, Pin, and Drag handle */}
                         <div className="flex items-center justify-between mb-1.5">
                           <PriorityBadge priority={t.priority} />
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1.5">
                             {t.isPinnedToday && (
                               <span title="Pinned to Today" className="text-amber-400">
                                 <Pin className="h-3 w-3 fill-current" />
                               </span>
                             )}
+                            <GripVertical className="h-3.5 w-3.5 text-zinc-600 opacity-60 group-hover:opacity-100 transition-opacity" />
                           </div>
                         </div>
 

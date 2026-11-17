@@ -12,15 +12,17 @@ import {
   Plus,
   LogOut,
   Layers,
+  Search,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
 interface SidebarProps {
   onQuickAdd?: () => void;
+  onOpenCommandPalette?: () => void;
 }
 
-export function Sidebar({ onQuickAdd }: SidebarProps) {
+export function Sidebar({ onQuickAdd, onOpenCommandPalette }: SidebarProps) {
   const pathname = usePathname();
 
   const navItems = [
@@ -75,6 +77,22 @@ export function Sidebar({ onQuickAdd }: SidebarProps) {
           </div>
         </Link>
       </div>
+
+      {/* Command Palette Trigger */}
+      {onOpenCommandPalette && (
+        <button
+          onClick={onOpenCommandPalette}
+          className="mb-2.5 flex w-full items-center justify-between rounded-lg border border-zinc-800/80 bg-zinc-900/60 px-3 py-1.5 text-xs text-zinc-400 hover:border-zinc-700 hover:bg-zinc-900/90 hover:text-zinc-200 transition-colors cursor-pointer"
+        >
+          <span className="flex items-center gap-2">
+            <Search className="h-3.5 w-3.5 text-zinc-500" />
+            <span>Search...</span>
+          </span>
+          <kbd className="rounded border border-zinc-700/60 bg-zinc-800 px-1.5 py-0.2 text-[10px] font-mono text-zinc-400">
+            Ctrl K
+          </kbd>
+        </button>
+      )}
 
       {/* Quick Action Button */}
       {onQuickAdd && (
