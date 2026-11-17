@@ -6,7 +6,17 @@ A fast, minimal, personal activity and project tracking application with cross-p
 
 ## Key Features
 
-- 📌 **Today's Work Tab**: Aggregated across all projects:
+- 📊 **Overview Dashboard (`/overview`)**:
+  - High-level KPIs: Active projects, total tasks, overall completion rate, and today's tracked focus hours.
+  - Interactive 25/5 Pomodoro Sprint Widget embedded directly into the command view.
+  - Quick snapshot of today's focus tasks and upcoming deadlines for the next 7 days across all projects.
+- 🍅 **Pomodoro Focus Technique (25m Focus / 5m Rest / 15m Long Break)**:
+  - Phase selection: 25-minute deep focus, 5-minute short break, 15-minute long recharge.
+  - Cycle tracker (`Session # of 4`).
+  - Linked task selector that automatically logs 25 minutes to your selected task upon completion!
+  - Built-in audio chime notification (synthesized via Web Audio API, zero external audio dependencies).
+  - Synchronized across the top active bar and accessible from both `/overview` and `/activity`.
+- 📌 **Today's Work Tab (`/`)**: Aggregated across all projects:
   - Tasks active today (`start_date <= today <= end_date`)
   - Explicitly pinned tasks (`is_pinned_today = true`)
   - Overdue incomplete tasks with days-overdue indicators

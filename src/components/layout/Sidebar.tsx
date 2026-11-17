@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  LayoutDashboard,
   CalendarCheck,
   FolderKanban,
   Flame,
@@ -24,6 +25,13 @@ export function Sidebar({ onQuickAdd }: SidebarProps) {
 
   const navItems = [
     {
+      label: "Overview",
+      href: "/overview",
+      icon: LayoutDashboard,
+      match: pathname === "/overview",
+      accent: "text-amber-400",
+    },
+    {
       label: "Today's Work",
       href: "/",
       icon: CalendarCheck,
@@ -38,7 +46,7 @@ export function Sidebar({ onQuickAdd }: SidebarProps) {
       accent: "text-sky-400",
     },
     {
-      label: "Activity & Time",
+      label: "Activity & Focus",
       href: "/activity",
       icon: Flame,
       match: pathname.startsWith("/activity"),

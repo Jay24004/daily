@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { formatDuration, formatDateTime } from "@/lib/utils";
 import { ManualTimeModal } from "./ManualTimeModal";
+import { PomodoroWidget } from "@/components/pomodoro/PomodoroWidget";
 
 export function ActivityView() {
   const [logs, setLogs] = useState<any[]>([]);
@@ -136,6 +137,14 @@ export function ActivityView() {
             {logs.length} events
           </div>
         </div>
+      </div>
+
+      {/* Pomodoro Focus Sprint Widget */}
+      <div className="space-y-2">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+          25m Focus / 5m Rest (Pomodoro Technique)
+        </h3>
+        <PomodoroWidget />
       </div>
 
       {/* 60-Day Activity Heatmap */}
