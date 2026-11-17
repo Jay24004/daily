@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
+import { offlineFetch } from "@/lib/offline/sync";
 
 export interface ActiveTimer {
   id: string;
@@ -125,7 +126,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   // Stopwatch API synchronization
   const refreshTimer = useCallback(async () => {
     try {
-      const res = await fetch("/api/time-entries");
+      const res = await offlineFetch("/api/time-entries");
       if (res.ok) {
         const data = await res.json();
         if (data.activeTimer) {
@@ -160,7 +161,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
   const startTimer = async (taskId: string) => {
     setTimerMode("stopwatch");
-    const res = await fetch("/api/time-entries", {
+    const res = await offlineFetch("/api/time-entries", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "start", taskId }),
@@ -171,7 +172,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   };
 
   const stopTimer = async (notes?: string) => {
-    const res = await fetch("/api/time-entries", {
+    const res = await offlineFetch("/api/time-entries", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "stop", notes }),
@@ -226,7 +227,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
           if (pomodoroPhase === "focus") {
             // Auto log 25 minutes of focus work if task is selected
             if (pomodoroTaskId) {
-              fetch("/api/time-entries", {
+              offlineFetch("/api/time-entries", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({

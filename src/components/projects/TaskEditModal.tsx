@@ -24,6 +24,7 @@ import {
   Plus,
   Pin,
 } from "lucide-react";
+import { offlineFetch } from "@/lib/offline/sync";
 
 interface TaskEditModalProps {
   open: boolean;
@@ -61,7 +62,7 @@ export function TaskEditModal({
 
     setLoading(true);
     try {
-      await fetch(`/api/tasks/${task.id}`, {
+      await offlineFetch(`/api/tasks/${task.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -86,7 +87,7 @@ export function TaskEditModal({
 
   const handleDeleteTask = async () => {
     if (!confirm("Are you sure you want to delete this task?")) return;
-    await fetch(`/api/tasks/${task.id}`, { method: "DELETE" });
+    await offlineFetch(`/api/tasks/${task.id}`, { method: "DELETE" });
     onOpenChange(false);
     onSuccess();
   };
@@ -95,7 +96,7 @@ export function TaskEditModal({
     e.preventDefault();
     if (!newSubtask.trim()) return;
 
-    const res = await fetch("/api/subtasks", {
+    const res = await offlineFetch("/api/subtasks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ taskId: task.id, title: newSubtask.trim() }),
@@ -103,14 +104,16 @@ export function TaskEditModal({
 
     if (res.ok) {
       const data = await res.json();
-      setSubtasks([...subtasks, data.subtask]);
+      if (data.subtask) {
+        setSubtasks([...subtasks, data.subtask]);
+      }
       setNewSubtask("");
       onSuccess();
     }
   };
 
   const handleToggleSubtask = async (subId: string, currentStatus: boolean) => {
-    const res = await fetch("/api/subtasks", {
+    const res = await offlineFetch("/api/subtasks", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: subId, isCompleted: !currentStatus }),
@@ -125,7 +128,7 @@ export function TaskEditModal({
   };
 
   const handleDeleteSubtask = async (subId: string) => {
-    await fetch(`/api/subtasks?id=${subId}`, { method: "DELETE" });
+    await offlineFetch(`/api/subtasks?id=${subId}`, { method: "DELETE" });
     setSubtasks(subtasks.filter((s) => s.id !== subId));
     onSuccess();
   };

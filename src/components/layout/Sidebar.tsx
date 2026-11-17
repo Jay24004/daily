@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   CalendarCheck,
@@ -13,9 +13,13 @@ import {
   LogOut,
   Layers,
   Search,
+  WifiOff,
+  RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useOfflineSync } from "@/lib/offline/sync";
+import { prefetchRouteAndApis } from "@/lib/offline/prefetch";
 
 interface SidebarProps {
   onQuickAdd?: () => void;
@@ -24,6 +28,8 @@ interface SidebarProps {
 
 export function Sidebar({ onQuickAdd, onOpenCommandPalette }: SidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { isOnline, pendingCount, isSyncing, triggerSync } = useOfflineSync();
 
   const navItems = [
     {
@@ -108,7 +114,7 @@ export function Sidebar({ onQuickAdd, onOpenCommandPalette }: SidebarProps) {
         </div>
       )}
 
-      {/* Primary Nav */}
+      {/* Primary Nav with Hover Preloading */}
       <nav className="flex-1 space-y-1">
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -116,6 +122,7 @@ export function Sidebar({ onQuickAdd, onOpenCommandPalette }: SidebarProps) {
             <Link
               key={item.href}
               href={item.href}
+              onMouseEnter={() => prefetchRouteAndApis(item.href, router)}
               className={cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                 item.match
@@ -130,11 +137,43 @@ export function Sidebar({ onQuickAdd, onOpenCommandPalette }: SidebarProps) {
         })}
       </nav>
 
-      {/* Footer & Logout */}
-      <div className="mt-auto border-t border-zinc-900 pt-3">
+      {/* Footer & Offline Sync Status */}
+      <div className="mt-auto border-t border-zinc-900 pt-3 space-y-2">
+        {/* Offline / Pending Sync Indicator */}
+        {!isOnline && (
+          <div className="flex items-center justify-between rounded-md bg-amber-950/40 px-2.5 py-1.5 text-[11px] text-amber-300 border border-amber-900/40">
+            <span className="flex items-center gap-1.5">
+              <WifiOff className="h-3 w-3" />
+              <span>Offline Mode</span>
+            </span>
+            {pendingCount > 0 && (
+              <span className="font-mono text-[10px] bg-amber-900/60 px-1 rounded">
+                {pendingCount} pending
+              </span>
+            )}
+          </div>
+        )}
+
+        {isOnline && isSyncing && (
+          <div className="flex items-center gap-1.5 px-2 py-1 text-[11px] text-sky-400">
+            <RefreshCw className="h-3 w-3 animate-spin" />
+            <span>Syncing offline changes...</span>
+          </div>
+        )}
+
+        {isOnline && pendingCount > 0 && !isSyncing && (
+          <button
+            onClick={triggerSync}
+            className="flex w-full items-center justify-between rounded-md bg-sky-950/40 px-2.5 py-1.5 text-[11px] text-sky-300 border border-sky-900/40 hover:bg-sky-900/50 transition-colors"
+          >
+            <span>{pendingCount} changes to sync</span>
+            <span className="underline">Sync now</span>
+          </button>
+        )}
+
         <button
           onClick={handleLogout}
-          className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-zinc-500 transition-colors hover:bg-zinc-900 hover:text-zinc-300"
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-zinc-500 transition-colors hover:bg-zinc-900 hover:text-zinc-300 cursor-pointer"
         >
           <LogOut className="h-3.5 w-3.5" />
           <span>Sign Out</span>

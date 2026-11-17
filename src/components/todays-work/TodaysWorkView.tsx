@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { TaskQuickCard } from "./TaskQuickCard";
 import { QuickAddTaskModal } from "./QuickAddTaskModal";
 import { PomodoroWidget } from "@/components/pomodoro/PomodoroWidget";
@@ -15,6 +17,8 @@ import {
 } from "@/components/ui/select";
 import { Skeleton, CardSkeleton } from "@/components/ui/skeleton";
 import { useTimer } from "@/components/layout/TimerContext";
+import { offlineFetch } from "@/lib/offline/sync";
+import { prefetchRouteAndApis } from "@/lib/offline/prefetch";
 import {
   CalendarCheck,
   Plus,
@@ -48,6 +52,7 @@ export function TodaysWorkView() {
     pausePomodoro,
     resumePomodoro,
   } = useTimer();
+  const router = useRouter();
 
   const [tasks, setTasks] = useState<any[]>([]);
   const [counts, setCounts] = useState({
@@ -65,14 +70,14 @@ export function TodaysWorkView() {
   const fetchTodaysWork = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch("/api/today");
+      const res = await offlineFetch("/api/today");
       if (res.ok) {
         const data = await res.json();
         setTasks(data.tasks || []);
         setCounts(data.counts || {});
       }
 
-      const projRes = await fetch("/api/projects");
+      const projRes = await offlineFetch("/api/projects");
       if (projRes.ok) {
         const projData = await projRes.json();
         const allStages: any[] = [];
@@ -94,6 +99,13 @@ export function TodaysWorkView() {
 
   useEffect(() => {
     fetchTodaysWork();
+
+    const handleSyncComplete = () => {
+      fetchTodaysWork();
+    };
+
+    window.addEventListener("daily:sync_complete", handleSyncComplete);
+    return () => window.removeEventListener("daily:sync_complete", handleSyncComplete);
   }, [fetchTodaysWork]);
 
   const overdueTasks = tasks.filter((t) => t.statusCategory === "overdue");
@@ -130,7 +142,7 @@ export function TodaysWorkView() {
 
   // Subtask quick toggle inside Spotlight card
   const handleToggleSpotlightSubtask = async (subId: string, currentStatus: boolean) => {
-    await fetch("/api/subtasks", {
+    await offlineFetch("/api/subtasks", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: subId, isCompleted: !currentStatus }),
@@ -141,7 +153,7 @@ export function TodaysWorkView() {
   // Change spotlight task stage
   const handleSpotlightStageChange = async (newStageId: string) => {
     if (!spotlightTask || !newStageId || newStageId === spotlightTask.stageId) return;
-    await fetch(`/api/tasks/${spotlightTask.id}`, {
+    await offlineFetch(`/api/tasks/${spotlightTask.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ stageId: newStageId }),
@@ -322,22 +334,32 @@ export function TodaysWorkView() {
                           : "Primary Focus Today"}
                       </span>
 
-                      <span
-                        className={cn(
-                          "inline-flex items-center rounded px-2 py-0.5 text-[11px] font-medium border",
-                          spotlightTask.project?.color === "amber"
-                            ? "bg-amber-950/40 text-amber-300 border-amber-800/40"
-                            : spotlightTask.project?.color === "emerald"
-                            ? "bg-emerald-950/40 text-emerald-300 border-emerald-800/40"
-                            : spotlightTask.project?.color === "rose"
-                            ? "bg-rose-950/40 text-rose-300 border-rose-800/40"
-                            : spotlightTask.project?.color === "violet"
-                            ? "bg-violet-950/40 text-violet-300 border-violet-800/40"
-                            : "bg-sky-950/40 text-sky-300 border-sky-800/40"
-                        )}
-                      >
-                        {spotlightTask.project?.name}
-                      </span>
+                      {spotlightTask.projectId ? (
+                        <Link
+                          href={`/projects/${spotlightTask.projectId}`}
+                          onMouseEnter={() => prefetchRouteAndApis(`/projects/${spotlightTask.projectId}`, router)}
+                          className={cn(
+                            "inline-flex items-center rounded px-2 py-0.5 text-[11px] font-medium border hover:underline transition-colors",
+                            spotlightTask.project?.color === "amber"
+                              ? "bg-amber-950/40 text-amber-300 border-amber-800/40"
+                              : spotlightTask.project?.color === "emerald"
+                              ? "bg-emerald-950/40 text-emerald-300 border-emerald-800/40"
+                              : spotlightTask.project?.color === "rose"
+                              ? "bg-rose-950/40 text-rose-300 border-rose-800/40"
+                              : spotlightTask.project?.color === "violet"
+                              ? "bg-violet-950/40 text-violet-300 border-violet-800/40"
+                              : "bg-sky-950/40 text-sky-300 border-sky-800/40"
+                          )}
+                        >
+                          {spotlightTask.project?.name || "Project"}
+                        </Link>
+                      ) : (
+                        <span
+                          className="inline-flex items-center rounded px-2 py-0.5 text-[11px] font-medium border bg-zinc-800 text-zinc-300 border-zinc-700"
+                        >
+                          {spotlightTask.project?.name || "Project"}
+                        </span>
+                      )}
 
                       <PriorityBadge priority={spotlightTask.priority} />
                     </div>

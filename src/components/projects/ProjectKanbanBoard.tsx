@@ -23,8 +23,10 @@ import {
   Trash2,
   Pin,
   GripVertical,
+  ArrowDown,
 } from "lucide-react";
 import { cn, formatShortDate, formatDuration } from "@/lib/utils";
+import { offlineFetch } from "@/lib/offline/sync";
 
 interface ProjectKanbanBoardProps {
   projectId: string;
@@ -42,6 +44,7 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
   // Drag and drop states
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [dragOverStageId, setDragOverStageId] = useState<string | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isStageSettingsOpen, setIsStageSettingsOpen] = useState(false);
@@ -50,7 +53,7 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
   const fetchProjectData = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch(`/api/projects/${projectId}`);
+      const res = await offlineFetch(`/api/projects/${projectId}`);
       if (res.ok) {
         const data = await res.json();
         setProject(data.project);
@@ -66,9 +69,17 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
 
   useEffect(() => {
     fetchProjectData();
+
+    // Listen to background sync completion to refresh board
+    const handleSyncComplete = () => {
+      fetchProjectData();
+    };
+
+    window.addEventListener("daily:sync_complete", handleSyncComplete);
+    return () => window.removeEventListener("daily:sync_complete", handleSyncComplete);
   }, [fetchProjectData]);
 
-  // Move task to a new stage (with optimistic UI update)
+  // Move task to a new stage (with optimistic UI update & offline sync)
   const handleMoveStage = async (taskId: string, newStageId: string) => {
     const task = tasks.find((t) => t.id === taskId);
     if (!task || task.stageId === newStageId) return;
@@ -79,7 +90,7 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
     );
 
     try {
-      await fetch(`/api/tasks/${taskId}`, {
+      await offlineFetch(`/api/tasks/${taskId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ stageId: newStageId }),
@@ -103,7 +114,7 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
 
   const handleDeleteProject = async () => {
     if (!confirm(`Delete project "${project?.name}"?`)) return;
-    await fetch(`/api/projects/${projectId}`, { method: "DELETE" });
+    await offlineFetch(`/api/projects/${projectId}`, { method: "DELETE" });
     router.push("/projects");
   };
 
@@ -222,6 +233,27 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
           {stages.map((stage, sIdx) => {
             const stageTasks = tasks.filter((t) => t.stageId === stage.id);
 
+            const isTargetStage = dragOverStageId === stage.id && !!draggedTaskId;
+            const targetIdx = dragOverIndex !== null ? dragOverIndex : stageTasks.length;
+            const draggedTask = tasks.find((t) => t.id === draggedTaskId);
+
+            const previewPlaceholder = (
+              <div
+                key="preview-drop-placeholder"
+                className="h-20 w-full rounded-lg border-2 border-dashed border-sky-400/80 bg-sky-950/25 p-3 flex flex-col items-center justify-center text-xs text-sky-400 font-medium transition-all duration-200 animate-pulse shadow-inner"
+              >
+                <div className="flex items-center gap-1.5">
+                  <ArrowDown className="h-4 w-4 animate-bounce text-sky-400" />
+                  <span>Drop task here</span>
+                </div>
+                {draggedTask && (
+                  <span className="mt-1 text-[11px] text-zinc-400 truncate max-w-[200px]">
+                    "{draggedTask.title}"
+                  </span>
+                )}
+              </div>
+            );
+
             return (
               <div
                 key={stage.id}
@@ -229,10 +261,12 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
                   e.preventDefault();
                   e.dataTransfer.dropEffect = "move";
                   if (dragOverStageId !== stage.id) setDragOverStageId(stage.id);
+                  if (stageTasks.length === 0) setDragOverIndex(0);
                 }}
                 onDragLeave={(e) => {
                   if (!e.currentTarget.contains(e.relatedTarget as Node)) {
                     setDragOverStageId(null);
+                    setDragOverIndex(null);
                   }
                 }}
                 onDrop={(e) => {
@@ -240,6 +274,7 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
                   const taskId = e.dataTransfer.getData("text/plain") || draggedTaskId;
                   setDraggedTaskId(null);
                   setDragOverStageId(null);
+                  setDragOverIndex(null);
                   if (taskId) {
                     handleMoveStage(taskId, stage.id);
                   }
@@ -287,138 +322,162 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
                   </button>
                 </div>
 
-                {/* Task Cards in Column */}
+                {/* Task Cards in Column with Preview Placeholder */}
                 <div className="flex-1 overflow-y-auto space-y-2.5 pt-3 pr-1">
-                  {stageTasks.length === 0 && (
+                  {stageTasks.length === 0 && (!draggedTaskId || dragOverStageId !== stage.id) && (
                     <div className="rounded-lg border border-dashed border-zinc-800/80 p-6 text-center text-xs text-zinc-600">
                       No tasks in {stage.name}
                     </div>
                   )}
 
-                  {stageTasks.map((t) => {
-                    const isTimerRunning = activeTimer?.taskId === t.id;
-                    const subtasks = t.subtasks || [];
-                    const completedSubs = subtasks.filter((s: any) => s.isCompleted).length;
+                  {(() => {
+                    const elements: React.ReactNode[] = [];
 
-                    return (
-                      <div
-                        key={t.id}
-                        draggable
-                        onDragStart={(e) => {
-                          setDraggedTaskId(t.id);
-                          e.dataTransfer.setData("text/plain", t.id);
-                          e.dataTransfer.effectAllowed = "move";
-                        }}
-                        onDragEnd={() => {
-                          setDraggedTaskId(null);
-                          setDragOverStageId(null);
-                        }}
-                        className={cn(
-                          "group rounded-lg border bg-zinc-900/80 p-3.5 transition-all duration-150 hover:border-zinc-700 cursor-grab active:cursor-grabbing select-none",
-                          isTimerRunning
-                            ? "border-emerald-500/60 bg-zinc-900"
-                            : stage.isDoneStage
-                            ? "border-zinc-800/40 opacity-75"
-                            : "border-zinc-800",
-                          draggedTaskId === t.id && "opacity-30 border-dashed border-sky-400 scale-[0.98]"
-                        )}
-                      >
-                        {/* Priority, Pin, and Drag handle */}
-                        <div className="flex items-center justify-between mb-1.5">
-                          <PriorityBadge priority={t.priority} />
-                          <div className="flex items-center gap-1.5">
-                            {t.isPinnedToday && (
-                              <span title="Pinned to Today" className="text-amber-400">
-                                <Pin className="h-3 w-3 fill-current" />
-                              </span>
-                            )}
-                            <GripVertical className="h-3.5 w-3.5 text-zinc-600 opacity-60 group-hover:opacity-100 transition-opacity" />
-                          </div>
-                        </div>
+                    stageTasks.forEach((t, idx) => {
+                      if (isTargetStage && targetIdx === idx) {
+                        elements.push(previewPlaceholder);
+                      }
 
-                        {/* Task Title */}
-                        <h4
-                          onClick={() => setEditingTask(t)}
+                      const isTimerRunning = activeTimer?.taskId === t.id;
+                      const subtasks = t.subtasks || [];
+                      const completedSubs = subtasks.filter((s: any) => s.isCompleted).length;
+
+                      elements.push(
+                        <div
+                          key={t.id}
+                          draggable
+                          onDragStart={(e) => {
+                            setDraggedTaskId(t.id);
+                            e.dataTransfer.setData("text/plain", t.id);
+                            e.dataTransfer.effectAllowed = "move";
+                          }}
+                          onDragEnd={() => {
+                            setDraggedTaskId(null);
+                            setDragOverStageId(null);
+                            setDragOverIndex(null);
+                          }}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            const midY = rect.top + rect.height / 2;
+                            const newIdx = e.clientY < midY ? idx : idx + 1;
+                            if (dragOverStageId !== stage.id) setDragOverStageId(stage.id);
+                            if (dragOverIndex !== newIdx) setDragOverIndex(newIdx);
+                          }}
                           className={cn(
-                            "text-xs font-semibold text-zinc-200 cursor-pointer hover:text-sky-300 transition-colors",
-                            stage.isDoneStage && "line-through text-zinc-500"
+                            "group rounded-lg border bg-zinc-900/80 p-3.5 transition-all duration-150 hover:border-zinc-700 cursor-grab active:cursor-grabbing select-none",
+                            isTimerRunning
+                              ? "border-emerald-500/60 bg-zinc-900"
+                              : stage.isDoneStage
+                              ? "border-zinc-800/40 opacity-75"
+                              : "border-zinc-800",
+                            draggedTaskId === t.id && "opacity-30 border-dashed border-sky-400 scale-[0.98]"
                           )}
                         >
-                          {t.title}
-                        </h4>
-
-                        {/* Description Preview */}
-                        {t.description && (
-                          <p className="mt-1 text-[11px] text-zinc-400 line-clamp-2">
-                            {t.description}
-                          </p>
-                        )}
-
-                        {/* Dates & Subtasks indicator */}
-                        <div className="mt-2.5 flex flex-wrap items-center justify-between text-[11px] text-zinc-500">
-                          {(t.startDate || t.endDate) && (
-                            <span className="flex items-center gap-1">
-                              <Calendar className="h-3 w-3" />
-                              {t.startDate ? formatShortDate(t.startDate) : ""}
-                              {t.startDate && t.endDate ? " - " : ""}
-                              {t.endDate ? formatShortDate(t.endDate) : ""}
-                            </span>
-                          )}
-
-                          {subtasks.length > 0 && (
-                            <span className="flex items-center gap-1 text-zinc-400">
-                              <CheckCircle2 className="h-3 w-3 text-emerald-400" />
-                              {completedSubs}/{subtasks.length}
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Card Action Row: Timer & Column Shifters */}
-                        <div className="mt-3 flex items-center justify-between border-t border-zinc-800/60 pt-2 text-xs">
-                          {/* Column Shifters */}
-                          <div className="flex items-center gap-1">
-                            <button
-                              disabled={sIdx === 0}
-                              onClick={() => handleAdjacentMove(t, "prev")}
-                              className="p-1 rounded text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                              title="Move to previous stage"
-                            >
-                              <ArrowLeft className="h-3 w-3" />
-                            </button>
-                            <button
-                              disabled={sIdx === stages.length - 1}
-                              onClick={() => handleAdjacentMove(t, "next")}
-                              className="p-1 rounded text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                              title="Move to next stage"
-                            >
-                              <ArrowRight className="h-3 w-3" />
-                            </button>
+                          {/* Priority, Pin, and Drag handle */}
+                          <div className="flex items-center justify-between mb-1.5">
+                            <PriorityBadge priority={t.priority} />
+                            <div className="flex items-center gap-1.5">
+                              {t.isPinnedToday && (
+                                <span title="Pinned to Today" className="text-amber-400">
+                                  <Pin className="h-3 w-3 fill-current" />
+                                </span>
+                              )}
+                              <GripVertical className="h-3.5 w-3.5 text-zinc-600 opacity-60 group-hover:opacity-100 transition-opacity" />
+                            </div>
                           </div>
 
-                          {/* Stopwatch Button */}
-                          {isTimerRunning ? (
-                            <Button
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => stopTimer()}
-                              className="h-6 px-2 text-[10px]"
-                            >
-                              <Square className="h-2.5 w-2.5 fill-current" />
-                              <span>{formatDuration(elapsedSeconds)}</span>
-                            </Button>
-                          ) : (
-                            <button
-                              onClick={() => startTimer(t.id)}
-                              className="flex items-center gap-1 rounded px-2 py-0.5 text-[11px] text-zinc-400 hover:bg-zinc-800 hover:text-emerald-400 transition-colors"
-                            >
-                              <Play className="h-2.5 w-2.5 fill-current" />
-                              Track
-                            </button>
+                          {/* Task Title */}
+                          <h4
+                            onClick={() => setEditingTask(t)}
+                            className={cn(
+                              "text-xs font-semibold text-zinc-200 cursor-pointer hover:text-sky-300 transition-colors",
+                              stage.isDoneStage && "line-through text-zinc-500"
+                            )}
+                          >
+                            {t.title}
+                          </h4>
+
+                          {/* Description Preview */}
+                          {t.description && (
+                            <p className="mt-1 text-[11px] text-zinc-400 line-clamp-2">
+                              {t.description}
+                            </p>
                           )}
+
+                          {/* Dates & Subtasks indicator */}
+                          <div className="mt-2.5 flex flex-wrap items-center justify-between text-[11px] text-zinc-500">
+                            {(t.startDate || t.endDate) && (
+                              <span className="flex items-center gap-1">
+                                <Calendar className="h-3 w-3" />
+                                {t.startDate ? formatShortDate(t.startDate) : ""}
+                                {t.startDate && t.endDate ? " - " : ""}
+                                {t.endDate ? formatShortDate(t.endDate) : ""}
+                              </span>
+                            )}
+
+                            {subtasks.length > 0 && (
+                              <span className="flex items-center gap-1 text-zinc-400">
+                                <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                                {completedSubs}/{subtasks.length}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Card Action Row: Timer & Column Shifters */}
+                          <div className="mt-3 flex items-center justify-between border-t border-zinc-800/60 pt-2 text-xs">
+                            {/* Column Shifters */}
+                            <div className="flex items-center gap-1">
+                              <button
+                                disabled={sIdx === 0}
+                                onClick={() => handleAdjacentMove(t, "prev")}
+                                className="p-1 rounded text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                                title="Move to previous stage"
+                              >
+                                <ArrowLeft className="h-3 w-3" />
+                              </button>
+                              <button
+                                disabled={sIdx === stages.length - 1}
+                                onClick={() => handleAdjacentMove(t, "next")}
+                                className="p-1 rounded text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                                title="Move to next stage"
+                              >
+                                <ArrowRight className="h-3 w-3" />
+                              </button>
+                            </div>
+
+                            {/* Stopwatch Button */}
+                            {isTimerRunning ? (
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => stopTimer()}
+                                className="h-6 px-2 text-[10px]"
+                              >
+                                <Square className="h-2.5 w-2.5 fill-current" />
+                                <span>{formatDuration(elapsedSeconds)}</span>
+                              </Button>
+                            ) : (
+                              <button
+                                onClick={() => startTimer(t.id)}
+                                className="flex items-center gap-1 rounded px-2 py-0.5 text-[11px] text-zinc-400 hover:bg-zinc-800 hover:text-emerald-400 transition-colors"
+                              >
+                                <Play className="h-2.5 w-2.5 fill-current" />
+                                Track
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    });
+
+                    if (isTargetStage && targetIdx >= stageTasks.length) {
+                      elements.push(previewPlaceholder);
+                    }
+
+                    return elements;
+                  })()}
                 </div>
               </div>
             );

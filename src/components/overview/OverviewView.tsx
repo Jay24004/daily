@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { PomodoroWidget } from "@/components/pomodoro/PomodoroWidget";
 import { Button } from "@/components/ui/button";
 import { Badge, PriorityBadge } from "@/components/ui/badge";
@@ -17,8 +18,11 @@ import {
   Flame,
 } from "lucide-react";
 import { cn, formatShortDate, formatDuration } from "@/lib/utils";
+import { offlineFetch } from "@/lib/offline/sync";
+import { prefetchRouteAndApis } from "@/lib/offline/prefetch";
 
 export function OverviewView() {
+  const router = useRouter();
   const [projects, setProjects] = useState<any[]>([]);
   const [todaysTasks, setTodaysTasks] = useState<any[]>([]);
   const [todayCounts, setTodayCounts] = useState({
@@ -33,80 +37,87 @@ export function OverviewView() {
   const [recentLogs, setRecentLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function loadOverview() {
-      try {
-        setLoading(true);
-        const [projRes, todayRes, timeRes, actRes] = await Promise.all([
-          fetch("/api/projects"),
-          fetch("/api/today"),
-          fetch("/api/time-entries"),
-          fetch("/api/activity-logs"),
-        ]);
+  const loadOverview = useCallback(async () => {
+    try {
+      setLoading(true);
+      const [projRes, todayRes, timeRes, actRes] = await Promise.all([
+        offlineFetch("/api/projects"),
+        offlineFetch("/api/today"),
+        offlineFetch("/api/time-entries"),
+        offlineFetch("/api/activity-logs"),
+      ]);
 
-        if (projRes.ok) {
-          const pData = await projRes.json();
-          setProjects(pData.projects || []);
-        }
-
-        if (todayRes.ok) {
-          const tData = await todayRes.json();
-          setTodaysTasks(tData.tasks || []);
-          setTodayCounts(tData.counts || {});
-        }
-
-        if (timeRes.ok) {
-          const tmData = await timeRes.json();
-          const entries = tmData.entries || [];
-          const now = new Date();
-          const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
-
-          const todayEntries = entries.filter(
-            (e: any) => new Date(e.startTime) >= todayStart
-          );
-          const totalSecs = todayEntries.reduce(
-            (acc: number, e: any) => acc + (e.durationSeconds || 0),
-            0
-          );
-          setTotalTrackedSeconds(totalSecs);
-        }
-
-        if (actRes.ok) {
-          const aData = await actRes.json();
-          setRecentLogs((aData.logs || []).slice(0, 5));
-        }
-
-        const tasksRes = await fetch("/api/tasks");
-        if (tasksRes.ok) {
-          const allTasksData = await tasksRes.json();
-          const all = allTasksData.tasks || [];
-          const now = new Date();
-          const nextWeek = new Date(now.getTime() + 7 * 24 * 3600 * 1000);
-
-          const upcoming = all
-            .filter((t: any) => {
-              if (t.completedAt) return false;
-              if (!t.endDate) return false;
-              const due = new Date(t.endDate);
-              return due >= now && due <= nextWeek;
-            })
-            .sort(
-              (a: any, b: any) =>
-                new Date(a.endDate).getTime() - new Date(b.endDate).getTime()
-            )
-            .slice(0, 5);
-
-          setUpcomingTasks(upcoming);
-        }
-      } catch {
-        // ignore
-      } finally {
-        setLoading(false);
+      if (projRes.ok) {
+        const pData = await projRes.json();
+        setProjects(pData.projects || []);
       }
-    }
 
-    loadOverview();
+      if (todayRes.ok) {
+        const tData = await todayRes.json();
+        setTodaysTasks(tData.tasks || []);
+        setTodayCounts(tData.counts || {});
+      }
+
+      if (timeRes.ok) {
+        const tmData = await timeRes.json();
+        const entries = tmData.entries || [];
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+
+        const todayEntries = entries.filter(
+          (e: any) => new Date(e.startTime) >= todayStart
+        );
+        const totalSecs = todayEntries.reduce(
+          (acc: number, e: any) => acc + (e.durationSeconds || 0),
+          0
+        );
+        setTotalTrackedSeconds(totalSecs);
+      }
+
+      if (actRes.ok) {
+        const aData = await actRes.json();
+        setRecentLogs((aData.logs || []).slice(0, 5));
+      }
+
+      const tasksRes = await offlineFetch("/api/tasks");
+      if (tasksRes.ok) {
+        const allTasksData = await tasksRes.json();
+        const all = allTasksData.tasks || [];
+        const now = new Date();
+        const nextWeek = new Date(now.getTime() + 7 * 24 * 3600 * 1000);
+
+        const upcoming = all
+          .filter((t: any) => {
+            if (t.completedAt) return false;
+            if (!t.endDate) return false;
+            const due = new Date(t.endDate);
+            return due >= now && due <= nextWeek;
+          })
+          .sort(
+            (a: any, b: any) =>
+              new Date(a.endDate).getTime() - new Date(b.endDate).getTime()
+          )
+          .slice(0, 5);
+
+        setUpcomingTasks(upcoming);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadOverview();
+
+    const handleSyncComplete = () => {
+      loadOverview();
+    };
+
+    window.addEventListener("daily:sync_complete", handleSyncComplete);
+    return () => window.removeEventListener("daily:sync_complete", handleSyncComplete);
+  }, [loadOverview]);
 
   const totalTasksCount = projects.reduce((sum, p) => sum + (p.taskCount || 0), 0);
   const totalCompletedCount = projects.reduce((sum, p) => sum + (p.completedCount || 0), 0);
@@ -126,13 +137,19 @@ export function OverviewView() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Link href="/">
+          <Link
+            href="/"
+            onMouseEnter={() => prefetchRouteAndApis("/", router)}
+          >
             <Button variant="outline" size="sm">
               <CalendarCheck className="h-3.5 w-3.5" />
               <span>Today's Work</span>
             </Button>
           </Link>
-          <Link href="/projects">
+          <Link
+            href="/projects"
+            onMouseEnter={() => prefetchRouteAndApis("/projects", router)}
+          >
             <Button variant="primary" size="sm">
               <FolderKanban className="h-3.5 w-3.5" />
               <span>All Projects</span>
@@ -228,6 +245,7 @@ export function OverviewView() {
             </h3>
             <Link
               href="/"
+              onMouseEnter={() => prefetchRouteAndApis("/", router)}
               className="text-xs text-zinc-400 hover:text-zinc-200 flex items-center gap-1 transition-colors"
             >
               View All <ArrowRight className="h-3 w-3" />
@@ -286,6 +304,7 @@ export function OverviewView() {
           </h3>
           <Link
             href="/projects"
+            onMouseEnter={() => prefetchRouteAndApis("/projects", router)}
             className="text-xs text-zinc-400 hover:text-zinc-200 flex items-center gap-1 transition-colors"
           >
             Manage <ArrowRight className="h-3 w-3" />
@@ -306,6 +325,7 @@ export function OverviewView() {
                 <Link
                   key={p.id}
                   href={`/projects/${p.id}`}
+                  onMouseEnter={() => prefetchRouteAndApis(`/projects/${p.id}`, router)}
                   className="group rounded-xl border border-zinc-800/80 bg-zinc-900/60 p-4 transition-colors hover:border-zinc-700 hover:bg-zinc-900"
                 >
                   <div className="flex items-center justify-between">

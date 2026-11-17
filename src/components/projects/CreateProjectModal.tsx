@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
+import { offlineFetch } from "@/lib/offline/sync";
 
 interface CreateProjectModalProps {
   open: boolean;
@@ -44,7 +45,7 @@ export function CreateProjectModal({
     setError("");
 
     try {
-      const res = await fetch("/api/projects", {
+      const res = await offlineFetch("/api/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

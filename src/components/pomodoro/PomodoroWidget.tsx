@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/select";
 import { Play, Pause, RotateCcw, SkipForward, Coffee, Clock, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { offlineFetch } from "@/lib/offline/sync";
 
 interface PomodoroWidgetProps {
   className?: string;
@@ -37,7 +38,7 @@ export function PomodoroWidget({ className }: PomodoroWidgetProps) {
   const [tasks, setTasks] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch("/api/tasks")
+    offlineFetch("/api/tasks")
       .then((res) => res.json())
       .then((data) => {
         if (data.tasks) {

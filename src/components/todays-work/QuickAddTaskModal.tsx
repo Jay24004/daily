@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Plus, Trash2, Calendar, Flag } from "lucide-react";
+import { offlineFetch } from "@/lib/offline/sync";
 
 interface QuickAddTaskModalProps {
   open: boolean;
@@ -47,7 +48,7 @@ export function QuickAddTaskModal({
 
   useEffect(() => {
     if (open) {
-      fetch("/api/projects")
+      offlineFetch("/api/projects")
         .then((res) => res.json())
         .then((data) => {
           if (data.projects) {
@@ -81,7 +82,7 @@ export function QuickAddTaskModal({
     setError("");
 
     try {
-      const res = await fetch("/api/tasks", {
+      const res = await offlineFetch("/api/tasks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -101,12 +102,12 @@ export function QuickAddTaskModal({
       }
 
       const taskData = await res.json();
-      const createdTaskId = taskData.task.id;
+      const createdTaskId = taskData.task?.id;
 
       // Add subtasks if any
-      if (subtasksList.length > 0) {
+      if (subtasksList.length > 0 && createdTaskId) {
         for (const sub of subtasksList) {
-          await fetch("/api/subtasks", {
+          await offlineFetch("/api/subtasks", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({

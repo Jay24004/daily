@@ -23,6 +23,7 @@ import {
   CornerDownLeft,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { offlineFetch } from "@/lib/offline/sync";
 
 interface CommandPaletteProps {
   open: boolean;
@@ -70,7 +71,7 @@ export function CommandPalette({
       setQuery("");
       setSelectedIndex(0);
 
-      Promise.all([fetch("/api/projects"), fetch("/api/tasks")])
+      Promise.all([offlineFetch("/api/projects"), offlineFetch("/api/tasks")])
         .then(async ([projRes, tasksRes]) => {
           if (projRes.ok) {
             const pData = await projRes.json();

@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Clock } from "lucide-react";
+import { offlineFetch } from "@/lib/offline/sync";
 
 interface ManualTimeModalProps {
   open: boolean;
@@ -39,7 +40,7 @@ export function ManualTimeModal({
 
   useEffect(() => {
     if (open) {
-      fetch("/api/tasks")
+      offlineFetch("/api/tasks")
         .then((res) => res.json())
         .then((data) => {
           if (data.tasks) {
@@ -60,7 +61,7 @@ export function ManualTimeModal({
     setError("");
 
     try {
-      const res = await fetch("/api/time-entries", {
+      const res = await offlineFetch("/api/time-entries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Badge, PriorityBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +13,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useTimer } from "@/components/layout/TimerContext";
+import { offlineFetch } from "@/lib/offline/sync";
+import { prefetchRouteAndApis } from "@/lib/offline/prefetch";
 import {
   Play,
   Square,
@@ -38,6 +42,7 @@ export function TaskQuickCard({
   onTaskUpdated,
   onEditTask,
 }: TaskQuickCardProps) {
+  const router = useRouter();
   const { activeTimer, elapsedSeconds, startTimer, stopTimer } = useTimer();
   const [expanded, setExpanded] = useState(false);
   const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
@@ -50,7 +55,7 @@ export function TaskQuickCard({
   // Handle stage change directly from card
   const handleStageChange = async (newStageId: string) => {
     if (!newStageId || newStageId === task.stageId) return;
-    await fetch(`/api/tasks/${task.id}`, {
+    await offlineFetch(`/api/tasks/${task.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ stageId: newStageId }),
@@ -60,7 +65,7 @@ export function TaskQuickCard({
 
   // Toggle subtask completion
   const handleToggleSubtask = async (subtaskId: string, currentStatus: boolean) => {
-    await fetch("/api/subtasks", {
+    await offlineFetch("/api/subtasks", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: subtaskId, isCompleted: !currentStatus }),
@@ -74,7 +79,7 @@ export function TaskQuickCard({
     if (!newSubtaskTitle.trim()) return;
 
     setSubmittingSubtask(true);
-    await fetch("/api/subtasks", {
+    await offlineFetch("/api/subtasks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ taskId: task.id, title: newSubtaskTitle.trim() }),
@@ -86,7 +91,7 @@ export function TaskQuickCard({
 
   // Toggle pinned for today
   const handleTogglePin = async () => {
-    await fetch(`/api/tasks/${task.id}`, {
+    await offlineFetch(`/api/tasks/${task.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ isPinnedToday: !task.isPinnedToday }),
@@ -114,23 +119,33 @@ export function TaskQuickCard({
         {/* Left Section: Details */}
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            {/* Project Tag */}
-            <span
-              className={cn(
-                "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium border",
-                task.project?.color === "amber"
-                  ? "bg-amber-950/40 text-amber-300 border-amber-800/40"
-                  : task.project?.color === "emerald"
-                  ? "bg-emerald-950/40 text-emerald-300 border-emerald-800/40"
-                  : task.project?.color === "rose"
-                  ? "bg-rose-950/40 text-rose-300 border-rose-800/40"
-                  : task.project?.color === "violet"
-                  ? "bg-violet-950/40 text-violet-300 border-violet-800/40"
-                  : "bg-sky-950/40 text-sky-300 border-sky-800/40"
-              )}
-            >
-              {task.project?.name || "Project"}
-            </span>
+            {/* Project Tag with Hover Prefetch */}
+            {task.projectId ? (
+              <Link
+                href={`/projects/${task.projectId}`}
+                onMouseEnter={() => prefetchRouteAndApis(`/projects/${task.projectId}`, router)}
+                className={cn(
+                  "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium border hover:underline transition-colors",
+                  task.project?.color === "amber"
+                    ? "bg-amber-950/40 text-amber-300 border-amber-800/40"
+                    : task.project?.color === "emerald"
+                    ? "bg-emerald-950/40 text-emerald-300 border-emerald-800/40"
+                    : task.project?.color === "rose"
+                    ? "bg-rose-950/40 text-rose-300 border-rose-800/40"
+                    : task.project?.color === "violet"
+                    ? "bg-violet-950/40 text-violet-300 border-violet-800/40"
+                    : "bg-sky-950/40 text-sky-300 border-sky-800/40"
+                )}
+              >
+                {task.project?.name || "Project"}
+              </Link>
+            ) : (
+              <span
+                className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium border bg-zinc-800 text-zinc-400 border-zinc-700"
+              >
+                {task.project?.name || "Project"}
+              </span>
+            )}
 
             {/* Overdue Badge */}
             {isOverdue && <Badge variant="rose">Overdue</Badge>}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton, TableRowSkeleton } from "@/components/ui/skeleton";
 import {
@@ -16,6 +16,7 @@ import {
 import { formatDuration, formatDateTime } from "@/lib/utils";
 import { ManualTimeModal } from "./ManualTimeModal";
 import { PomodoroWidget } from "@/components/pomodoro/PomodoroWidget";
+import { offlineFetch } from "@/lib/offline/sync";
 
 export function ActivityView() {
   const [logs, setLogs] = useState<any[]>([]);
@@ -24,12 +25,12 @@ export function ActivityView() {
   const [loading, setLoading] = useState(true);
   const [isManualModalOpen, setIsManualModalOpen] = useState(false);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const [actRes, timeRes] = await Promise.all([
-        fetch("/api/activity-logs"),
-        fetch("/api/time-entries"),
+        offlineFetch("/api/activity-logs"),
+        offlineFetch("/api/time-entries"),
       ]);
 
       if (actRes.ok) {
@@ -47,11 +48,18 @@ export function ActivityView() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchData();
-  }, []);
+
+    const handleSyncComplete = () => {
+      fetchData();
+    };
+
+    window.addEventListener("daily:sync_complete", handleSyncComplete);
+    return () => window.removeEventListener("daily:sync_complete", handleSyncComplete);
+  }, [fetchData]);
 
   const totalTrackedSeconds = timeEntries.reduce(
     (sum, e) => sum + (e.durationSeconds || 0),
@@ -59,7 +67,7 @@ export function ActivityView() {
   );
 
   const handleDeleteTimeEntry = async (id: string) => {
-    await fetch(`/api/time-entries?id=${id}`, { method: "DELETE" });
+    await offlineFetch(`/api/time-entries?id=${id}`, { method: "DELETE" });
     fetchData();
   };
 

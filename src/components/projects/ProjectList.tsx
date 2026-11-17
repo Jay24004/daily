@@ -1,22 +1,26 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CreateProjectModal } from "./CreateProjectModal";
 import { Button } from "@/components/ui/button";
 import { CardSkeleton } from "@/components/ui/skeleton";
 import { Plus, FolderKanban, ArrowRight, ListTodo } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { offlineFetch } from "@/lib/offline/sync";
+import { prefetchRouteAndApis } from "@/lib/offline/prefetch";
 
 export function ProjectList() {
+  const router = useRouter();
   const [projects, setProjects] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
-  const fetchProjects = async () => {
+  const fetchProjects = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch("/api/projects");
+      const res = await offlineFetch("/api/projects");
       if (res.ok) {
         const data = await res.json();
         setProjects(data.projects || []);
@@ -26,11 +30,18 @@ export function ProjectList() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchProjects();
-  }, []);
+
+    const handleSyncComplete = () => {
+      fetchProjects();
+    };
+
+    window.addEventListener("daily:sync_complete", handleSyncComplete);
+    return () => window.removeEventListener("daily:sync_complete", handleSyncComplete);
+  }, [fetchProjects]);
 
   return (
     <div className="space-y-6">
@@ -102,6 +113,7 @@ export function ProjectList() {
               <Link
                 key={p.id}
                 href={`/projects/${p.id}`}
+                onMouseEnter={() => prefetchRouteAndApis(`/projects/${p.id}`, router)}
                 className="group relative flex flex-col justify-between rounded-xl border border-zinc-800/80 bg-zinc-900/60 p-5 transition-all duration-200 hover:border-zinc-700 hover:bg-zinc-900/90 hover:shadow-lg hover:shadow-zinc-950/40"
               >
                 <div>

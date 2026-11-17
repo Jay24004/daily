@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { offlineFetch } from "@/lib/offline/sync";
 
 interface StageSettingsModalProps {
   open: boolean;
@@ -47,7 +48,7 @@ export function StageSettingsModal({
 
     setLoading(true);
     try {
-      await fetch("/api/stages", {
+      await offlineFetch("/api/stages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -76,7 +77,7 @@ export function StageSettingsModal({
     }
     if (!confirm("Are you sure? Tasks in this stage will be deleted.")) return;
 
-    await fetch(`/api/stages?id=${stageId}`, { method: "DELETE" });
+    await offlineFetch(`/api/stages?id=${stageId}`, { method: "DELETE" });
     onSuccess();
   };
 
