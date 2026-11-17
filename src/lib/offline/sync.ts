@@ -30,10 +30,14 @@ export const CORE_HTML_ROUTES = [
 export interface OfflineReadiness {
   cachedCount: number;
   total: number;
+  cachedPagesCount: number;
+  totalPages: number;
   percentage: number;
   isReady: boolean;
   isWarming: boolean;
+  serviceWorkerActive: boolean;
   missingEndpoints: string[];
+  missingPages: string[];
 }
 
 /**
@@ -165,29 +169,62 @@ export async function offlineFetch(
 }
 
 /**
- * Check how many core endpoints are cached in IndexedDB
+ * Check how many core endpoints (IndexedDB) and HTML pages (CacheStorage) are cached
  */
 export async function checkOfflineReadiness(): Promise<OfflineReadiness> {
   const cachedKeys = await getAllCachedKeys();
-  const missing = CORE_OFFLINE_ENDPOINTS.filter(
+  const missingEndpoints = CORE_OFFLINE_ENDPOINTS.filter(
     (endpoint) => !cachedKeys.some((k) => k === endpoint || k.startsWith(endpoint))
   );
-  const cachedCount = CORE_OFFLINE_ENDPOINTS.length - missing.length;
+  const cachedCount = CORE_OFFLINE_ENDPOINTS.length - missingEndpoints.length;
   const total = CORE_OFFLINE_ENDPOINTS.length;
-  const percentage = Math.round((cachedCount / total) * 100);
+
+  // Check cached HTML pages in CacheStorage (PWA Service Worker)
+  let cachedPagesCount = 0;
+  let missingPages: string[] = [];
+  if (typeof window !== "undefined" && "caches" in window) {
+    try {
+      const pageCache = await caches.open("daily-pages-v1");
+      const pageMatches = await Promise.all(
+        CORE_HTML_ROUTES.map(async (route) => {
+          const match = await pageCache.match(route);
+          return { route, ok: !!match };
+        })
+      );
+      missingPages = pageMatches.filter((p) => !p.ok).map((p) => p.route);
+      cachedPagesCount = CORE_HTML_ROUTES.length - missingPages.length;
+    } catch {
+      missingPages = [...CORE_HTML_ROUTES];
+      cachedPagesCount = 0;
+    }
+  }
+
+  const totalPages = CORE_HTML_ROUTES.length;
+  const totalItems = total + totalPages;
+  const totalCachedItems = cachedCount + cachedPagesCount;
+  const percentage = Math.round((totalCachedItems / totalItems) * 100);
+
+  const serviceWorkerActive =
+    typeof navigator !== "undefined" && "serviceWorker" in navigator
+      ? !!navigator.serviceWorker.controller
+      : false;
 
   return {
     cachedCount,
     total,
+    cachedPagesCount,
+    totalPages,
     percentage,
-    isReady: cachedCount >= total,
+    isReady: cachedCount >= total && cachedPagesCount >= totalPages,
     isWarming: false,
-    missingEndpoints: missing,
+    serviceWorkerActive,
+    missingEndpoints,
+    missingPages,
   };
 }
 
 /**
- * Pre-warm missing core endpoints into IndexedDB & CacheStorage
+ * Pre-warm missing core endpoints into IndexedDB & HTML pages into CacheStorage
  */
 export async function warmOfflineCache(): Promise<OfflineReadiness> {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -198,7 +235,7 @@ export async function warmOfflineCache(): Promise<OfflineReadiness> {
   if (typeof window !== "undefined" && "caches" in window) {
     try {
       const pageCache = await caches.open("daily-pages-v1");
-      Promise.allSettled(
+      await Promise.allSettled(
         CORE_HTML_ROUTES.map(async (route) => {
           try {
             const pageRes = await fetch(route);
@@ -209,17 +246,14 @@ export async function warmOfflineCache(): Promise<OfflineReadiness> {
             // ignore
           }
         })
-      ).catch(() => {});
+      );
     } catch {
       // ignore
     }
   }
 
-  const current = await checkOfflineReadiness();
-  if (current.isReady) return current;
-
   await Promise.allSettled(
-    current.missingEndpoints.map(async (url) => {
+    CORE_OFFLINE_ENDPOINTS.map(async (url) => {
       try {
         const res = await fetch(url);
         if (res.ok) {
@@ -298,10 +332,14 @@ export function useOfflineSync() {
   const [readiness, setReadiness] = useState<OfflineReadiness>({
     cachedCount: 0,
     total: CORE_OFFLINE_ENDPOINTS.length,
+    cachedPagesCount: 0,
+    totalPages: CORE_HTML_ROUTES.length,
     percentage: 0,
     isReady: false,
     isWarming: false,
+    serviceWorkerActive: false,
     missingEndpoints: CORE_OFFLINE_ENDPOINTS,
+    missingPages: CORE_HTML_ROUTES,
   });
 
   const refreshPendingCount = useCallback(async () => {

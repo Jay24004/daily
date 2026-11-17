@@ -314,7 +314,7 @@ export function Sidebar({
                 title={
                   pendingCount > 0
                     ? `${pendingCount} changes will sync on reconnect`
-                    : "Running from IndexedDB cache"
+                    : `Running offline: ${readiness.cachedPagesCount}/${readiness.totalPages} pages, ${readiness.cachedCount}/${readiness.total} data views cached`
                 }
                 className="flex items-center justify-between rounded-md px-2 py-1 text-[11px] text-amber-400 bg-amber-950/20 border border-amber-900/30"
               >
@@ -323,7 +323,7 @@ export function Sidebar({
                   <span className="font-medium">Offline</span>
                 </div>
                 <span className="font-mono text-[10px] text-amber-300">
-                  {pendingCount > 0 ? `${pendingCount} queued` : "cached"}
+                  {pendingCount > 0 ? `${pendingCount} queued` : "Pages & Data ready"}
                 </span>
               </div>
             ) : isSyncing ? (
@@ -338,7 +338,7 @@ export function Sidebar({
               </div>
             ) : readiness.isReady ? (
               <div
-                title="All 5 core views stored in IndexedDB"
+                title={`Offline Ready: ${readiness.cachedPagesCount}/${readiness.totalPages} HTML pages in Service Worker, ${readiness.cachedCount}/${readiness.total} API endpoints in IndexedDB`}
                 className="flex items-center justify-between rounded-md px-2 py-1 text-[11px] text-zinc-400 hover:text-zinc-300 transition-colors"
               >
                 <div className="flex items-center gap-1.5">
@@ -346,14 +346,14 @@ export function Sidebar({
                   <span className="text-zinc-300">Offline ready</span>
                 </div>
                 <span className="font-mono text-[10px] text-zinc-500">
-                  {readiness.total}/{readiness.total}
+                  Pages {readiness.cachedPagesCount}/{readiness.totalPages} &bull; Data {readiness.cachedCount}/{readiness.total}
                 </span>
               </div>
             ) : (
               <button
                 onClick={warmCache}
                 disabled={readiness.isWarming}
-                title="Click to cache all core views for offline use"
+                title="Click to cache all pages and data for offline use"
                 className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/40 transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-1.5">
@@ -362,11 +362,11 @@ export function Sidebar({
                     className="h-3 w-3 text-sky-400 shrink-0"
                   />
                   <span>
-                    {readiness.isWarming ? "Caching..." : "Caching offline"}
+                    {readiness.isWarming ? "Caching offline..." : "Caching offline"}
                   </span>
                 </div>
                 <span className="font-mono text-[10px] text-sky-400">
-                  {readiness.cachedCount}/{readiness.total}
+                  {readiness.percentage}% (P:{readiness.cachedPagesCount}/5 D:{readiness.cachedCount}/5)
                 </span>
               </button>
             )}
@@ -391,14 +391,14 @@ export function Sidebar({
               onClick={warmCache}
               title={
                 !isOnline
-                  ? `Offline Mode (${readiness.cachedCount}/${readiness.total} cached)${
+                  ? `Offline Mode: Pages ${readiness.cachedPagesCount}/${readiness.totalPages} • Data ${readiness.cachedCount}/${readiness.total}${
                       pendingCount > 0 ? ` • ${pendingCount} pending` : ""
                     }`
                   : isSyncing
                   ? "Syncing offline changes..."
                   : readiness.isReady
-                  ? "Offline ready (5/5 cached in IndexedDB)"
-                  : `Caching offline: ${readiness.cachedCount}/${readiness.total} (${readiness.percentage}%)`
+                  ? `Offline ready: ${readiness.cachedPagesCount}/${readiness.totalPages} pages in Service Worker, ${readiness.cachedCount}/${readiness.total} data views in IndexedDB`
+                  : `Caching offline: Pages ${readiness.cachedPagesCount}/${readiness.totalPages} • Data ${readiness.cachedCount}/${readiness.total} (${readiness.percentage}%)`
               }
               className={cn(
                 "relative flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900 transition-colors cursor-pointer",
