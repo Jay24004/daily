@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { Clock } from "lucide-react";
 import { offlineFetch } from "@/lib/offline/sync";
+import { useToast } from "@/components/ui/toast";
 
 interface ManualTimeModalProps {
   open: boolean;
@@ -31,6 +32,7 @@ export function ManualTimeModal({
   onOpenChange,
   onSuccess,
 }: ManualTimeModalProps) {
+  const { success, error: toastError } = useToast();
   const [tasks, setTasks] = useState<any[]>([]);
   const [taskId, setTaskId] = useState("");
   const [durationMinutes, setDurationMinutes] = useState(30);
@@ -79,10 +81,12 @@ export function ManualTimeModal({
 
       setNotes("");
       onOpenChange(false);
+      success("Time logged", `${durationMinutes}m added successfully`);
       onSuccess();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error logging time";
       setError(msg);
+      toastError("Failed to log time", msg);
     } finally {
       setLoading(false);
     }
@@ -154,8 +158,8 @@ export function ManualTimeModal({
             >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" disabled={loading || !taskId}>
-              {loading ? "Logging..." : "Save Time Log"}
+            <Button type="submit" variant="primary" loading={loading} disabled={!taskId}>
+              Save Time Log
             </Button>
           </div>
         </form>

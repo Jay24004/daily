@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { offlineFetch } from "@/lib/offline/sync";
+import { useToast } from "@/components/ui/toast";
 
 interface CreateProjectModalProps {
   open: boolean;
@@ -23,6 +24,7 @@ export function CreateProjectModal({
   onOpenChange,
   onSuccess,
 }: CreateProjectModalProps) {
+  const { success, error: toastError } = useToast();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [color, setColor] = useState("sky");
@@ -60,13 +62,16 @@ export function CreateProjectModal({
         throw new Error(data.error || "Failed to create project");
       }
 
+      const createdName = name.trim();
       setName("");
       setDescription("");
       onOpenChange(false);
+      success("Project created", `"${createdName}" is ready`);
       onSuccess();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error creating project";
       setError(msg);
+      toastError("Failed to create project", msg);
     } finally {
       setLoading(false);
     }
@@ -137,8 +142,8 @@ export function CreateProjectModal({
             >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" disabled={loading}>
-              {loading ? "Creating..." : "Create Project"}
+            <Button type="submit" variant="primary" loading={loading}>
+              Create Project
             </Button>
           </div>
         </form>

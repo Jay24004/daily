@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { Plus, Trash2, Calendar, Flag } from "lucide-react";
 import { offlineFetch } from "@/lib/offline/sync";
+import { useToast } from "@/components/ui/toast";
 
 interface QuickAddTaskModalProps {
   open: boolean;
@@ -33,6 +34,7 @@ export function QuickAddTaskModal({
   onSuccess,
   defaultProjectId,
 }: QuickAddTaskModalProps) {
+  const { success, error: toastError } = useToast();
   const [projects, setProjects] = useState<any[]>([]);
   const [projectId, setProjectId] = useState(defaultProjectId || "");
   const [title, setTitle] = useState("");
@@ -118,15 +120,18 @@ export function QuickAddTaskModal({
         }
       }
 
+      const createdTitle = title.trim();
       // Reset form
       setTitle("");
       setDescription("");
       setSubtasksList([]);
       onOpenChange(false);
+      success("Task created", `"${createdTitle}" is ready`);
       onSuccess();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error creating task";
       setError(msg);
+      toastError("Failed to create task", msg);
     } finally {
       setLoading(false);
     }
@@ -298,8 +303,8 @@ export function QuickAddTaskModal({
             >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" disabled={loading}>
-              {loading ? "Creating..." : "Create Task"}
+            <Button type="submit" variant="primary" loading={loading}>
+              Create Task
             </Button>
           </div>
         </form>

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Sidebar } from "./Sidebar";
 import { CommandPalette } from "./CommandPalette";
 import { QuickAddTaskModal } from "@/components/todays-work/QuickAddTaskModal";
+import { ToastProvider } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
 export function ClientAppShell({ children }: { children: React.ReactNode }) {
@@ -69,35 +70,37 @@ export function ClientAppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-950">
-      <Sidebar
-        collapsed={isCollapsed}
-        onToggleCollapse={handleToggleCollapse}
-        onQuickAdd={() => setIsQuickAddOpen(true)}
-        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-      />
-      <div
-        className={cn(
-          "min-h-screen flex flex-col transition-all duration-300 ease-in-out",
-          isCollapsed ? "pl-16" : "pl-64"
-        )}
-      >
-        {children}
+    <ToastProvider>
+      <div className="min-h-screen bg-zinc-950">
+        <Sidebar
+          collapsed={isCollapsed}
+          onToggleCollapse={handleToggleCollapse}
+          onQuickAdd={() => setIsQuickAddOpen(true)}
+          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+        />
+        <div
+          className={cn(
+            "min-h-screen flex flex-col transition-all duration-300 ease-in-out",
+            isCollapsed ? "pl-16" : "pl-64"
+          )}
+        >
+          {children}
+        </div>
+
+        <CommandPalette
+          open={isCommandPaletteOpen}
+          onOpenChange={setIsCommandPaletteOpen}
+          onOpenQuickAdd={() => setIsQuickAddOpen(true)}
+        />
+
+        <QuickAddTaskModal
+          open={isQuickAddOpen}
+          onOpenChange={setIsQuickAddOpen}
+          onSuccess={() => {
+            window.location.reload();
+          }}
+        />
       </div>
-
-      <CommandPalette
-        open={isCommandPaletteOpen}
-        onOpenChange={setIsCommandPaletteOpen}
-        onOpenQuickAdd={() => setIsQuickAddOpen(true)}
-      />
-
-      <QuickAddTaskModal
-        open={isQuickAddOpen}
-        onOpenChange={setIsQuickAddOpen}
-        onSuccess={() => {
-          window.location.reload();
-        }}
-      />
-    </div>
+    </ToastProvider>
   );
 }

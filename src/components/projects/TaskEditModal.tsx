@@ -25,6 +25,7 @@ import {
   Pin,
 } from "lucide-react";
 import { offlineFetch } from "@/lib/offline/sync";
+import { useToast } from "@/components/ui/toast";
 
 interface TaskEditModalProps {
   open: boolean;
@@ -41,6 +42,7 @@ export function TaskEditModal({
   stages,
   onSuccess,
 }: TaskEditModalProps) {
+  const { success, info } = useToast();
   const [title, setTitle] = useState(task.title || "");
   const [description, setDescription] = useState(task.description || "");
   const [stageId, setStageId] = useState(task.stageId || stages[0]?.id || "");
@@ -77,6 +79,7 @@ export function TaskEditModal({
       });
 
       onOpenChange(false);
+      success("Task updated", `"${title.trim()}" saved`);
       onSuccess();
     } catch {
       // ignore
@@ -89,6 +92,7 @@ export function TaskEditModal({
     if (!confirm("Are you sure you want to delete this task?")) return;
     await offlineFetch(`/api/tasks/${task.id}`, { method: "DELETE" });
     onOpenChange(false);
+    success("Task deleted", `"${task.title}" was removed`);
     onSuccess();
   };
 
@@ -107,6 +111,7 @@ export function TaskEditModal({
       if (data.subtask) {
         setSubtasks([...subtasks, data.subtask]);
       }
+      success("Subtask added", newSubtask.trim());
       setNewSubtask("");
       onSuccess();
     }
@@ -123,6 +128,7 @@ export function TaskEditModal({
       setSubtasks(
         subtasks.map((s) => (s.id === subId ? { ...s, isCompleted: !currentStatus } : s))
       );
+      info("Subtask updated", !currentStatus ? "Marked completed" : "Marked incomplete");
       onSuccess();
     }
   };
@@ -130,6 +136,7 @@ export function TaskEditModal({
   const handleDeleteSubtask = async (subId: string) => {
     await offlineFetch(`/api/subtasks?id=${subId}`, { method: "DELETE" });
     setSubtasks(subtasks.filter((s) => s.id !== subId));
+    info("Subtask removed");
     onSuccess();
   };
 
@@ -311,8 +318,8 @@ export function TaskEditModal({
             >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" disabled={loading}>
-              {loading ? "Saving..." : "Save Changes"}
+            <Button type="submit" variant="primary" loading={loading}>
+              Save Changes
             </Button>
           </div>
         </form>

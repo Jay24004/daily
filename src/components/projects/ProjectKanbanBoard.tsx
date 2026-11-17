@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { PriorityBadge } from "@/components/ui/badge";
 import { Skeleton, KanbanColumnSkeleton } from "@/components/ui/skeleton";
 import { useTimer } from "@/components/layout/TimerContext";
+import { useToast } from "@/components/ui/toast";
 import {
   ChevronLeft,
   Plus,
@@ -35,6 +36,7 @@ interface ProjectKanbanBoardProps {
 export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
   const router = useRouter();
   const { activeTimer, elapsedSeconds, startTimer, stopTimer } = useTimer();
+  const { success, error: toastError } = useToast();
 
   const [project, setProject] = useState<any>(null);
   const [stages, setStages] = useState<any[]>([]);
@@ -82,12 +84,14 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
   // Move task to a new stage (with optimistic UI update & offline sync)
   const handleMoveStage = async (taskId: string, newStageId: string) => {
     const task = tasks.find((t) => t.id === taskId);
+    const targetStage = stages.find((s) => s.id === newStageId);
     if (!task || task.stageId === newStageId) return;
 
     // Optimistic local state update
     setTasks((prev) =>
       prev.map((t) => (t.id === taskId ? { ...t, stageId: newStageId } : t))
     );
+    success(`Moved "${task.title}"`, `Now in ${targetStage?.name || "new stage"}`);
 
     try {
       await offlineFetch(`/api/tasks/${taskId}`, {
@@ -114,8 +118,13 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
 
   const handleDeleteProject = async () => {
     if (!confirm(`Delete project "${project?.name}"?`)) return;
-    await offlineFetch(`/api/projects/${projectId}`, { method: "DELETE" });
-    router.push("/projects");
+    try {
+      await offlineFetch(`/api/projects/${projectId}`, { method: "DELETE" });
+      success("Project deleted", `"${project?.name}" was removed`);
+      router.push("/projects");
+    } catch {
+      toastError("Failed to delete project");
+    }
   };
 
   if (loading && !project) {
@@ -237,20 +246,68 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
             const targetIdx = dragOverIndex !== null ? dragOverIndex : stageTasks.length;
             const draggedTask = tasks.find((t) => t.id === draggedTaskId);
 
-            const previewPlaceholder = (
+            const previewGhostCard = draggedTask ? (
               <div
-                key="preview-drop-placeholder"
+                key="preview-ghost-card"
+                className="relative overflow-hidden rounded-lg border-2 border-dashed border-sky-400/90 bg-sky-950/30 p-3.5 shadow-xl ring-2 ring-sky-500/20 backdrop-blur-sm transition-all duration-200 animate-pulse select-none"
+              >
+                {/* Ghost header with priority and drop badge */}
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-1.5">
+                    <PriorityBadge priority={draggedTask.priority || "medium"} />
+                    <span className="inline-flex items-center gap-1 rounded bg-sky-500/20 border border-sky-400/30 px-1.5 py-0.5 text-[10px] font-medium text-sky-300">
+                      <ArrowDown className="h-2.5 w-2.5 animate-bounce text-sky-400" />
+                      Drop Preview
+                    </span>
+                  </div>
+                  {draggedTask.isPinnedToday && (
+                    <span title="Pinned to Today" className="text-amber-400/80">
+                      <Pin className="h-3 w-3 fill-current" />
+                    </span>
+                  )}
+                </div>
+
+                {/* Title */}
+                <h4 className="text-xs font-semibold text-zinc-100 line-clamp-1">
+                  {draggedTask.title}
+                </h4>
+
+                {/* Description Preview */}
+                {draggedTask.description && (
+                  <p className="mt-1 text-[11px] text-zinc-400/80 line-clamp-2">
+                    {draggedTask.description}
+                  </p>
+                )}
+
+                {/* Dates & Subtasks indicator */}
+                <div className="mt-2.5 flex flex-wrap items-center justify-between text-[11px] text-zinc-400">
+                  {(draggedTask.startDate || draggedTask.endDate) && (
+                    <span className="flex items-center gap-1 text-zinc-400">
+                      <Calendar className="h-3 w-3" />
+                      {draggedTask.startDate ? formatShortDate(draggedTask.startDate) : ""}
+                      {draggedTask.startDate && draggedTask.endDate ? " - " : ""}
+                      {draggedTask.endDate ? formatShortDate(draggedTask.endDate) : ""}
+                    </span>
+                  )}
+
+                  {(draggedTask.subtasks || []).length > 0 && (
+                    <span className="flex items-center gap-1 text-sky-300">
+                      <CheckCircle2 className="h-3 w-3 text-sky-400" />
+                      {(draggedTask.subtasks || []).filter((s: any) => s.isCompleted).length}/
+                      {(draggedTask.subtasks || []).length}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div
+                key="preview-ghost-fallback"
                 className="h-20 w-full rounded-lg border-2 border-dashed border-sky-400/80 bg-sky-950/25 p-3 flex flex-col items-center justify-center text-xs text-sky-400 font-medium transition-all duration-200 animate-pulse shadow-inner"
               >
                 <div className="flex items-center gap-1.5">
                   <ArrowDown className="h-4 w-4 animate-bounce text-sky-400" />
                   <span>Drop task here</span>
                 </div>
-                {draggedTask && (
-                  <span className="mt-1 text-[11px] text-zinc-400 truncate max-w-[200px]">
-                    "{draggedTask.title}"
-                  </span>
-                )}
               </div>
             );
 
@@ -335,7 +392,7 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
 
                     stageTasks.forEach((t, idx) => {
                       if (isTargetStage && targetIdx === idx) {
-                        elements.push(previewPlaceholder);
+                        elements.push(previewGhostCard);
                       }
 
                       const isTimerRunning = activeTimer?.taskId === t.id;
@@ -452,7 +509,10 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
                               <Button
                                 variant="destructive"
                                 size="sm"
-                                onClick={() => stopTimer()}
+                                onClick={() => {
+                                  stopTimer();
+                                  success("Timer stopped", `Logged time for "${t.title}"`);
+                                }}
                                 className="h-6 px-2 text-[10px]"
                               >
                                 <Square className="h-2.5 w-2.5 fill-current" />
@@ -460,7 +520,10 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
                               </Button>
                             ) : (
                               <button
-                                onClick={() => startTimer(t.id)}
+                                onClick={() => {
+                                  startTimer(t.id);
+                                  success("Timer started", `Tracking "${t.title}"`);
+                                }}
                                 className="flex items-center gap-1 rounded px-2 py-0.5 text-[11px] text-zinc-400 hover:bg-zinc-800 hover:text-emerald-400 transition-colors"
                               >
                                 <Play className="h-2.5 w-2.5 fill-current" />
@@ -473,7 +536,7 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
                     });
 
                     if (isTargetStage && targetIdx >= stageTasks.length) {
-                      elements.push(previewPlaceholder);
+                      elements.push(previewGhostCard);
                     }
 
                     return elements;

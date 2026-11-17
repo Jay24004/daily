@@ -21,6 +21,7 @@ import {
   CheckCircle2,
   X,
   CornerDownLeft,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { offlineFetch } from "@/lib/offline/sync";
@@ -198,6 +199,18 @@ export function CommandPalette({
       onSelect: () => {
         closePalette();
         router.push("/settings/mcp");
+      },
+    },
+    {
+      id: "act-showcase",
+      group: "action",
+      title: "UI Showcase & Design System (Hidden)",
+      subtitle: "Preview all buttons, ghost card animations & feedback toasts",
+      icon: <Sparkles className="h-4 w-4 text-pink-400" />,
+      shortcut: "G S",
+      onSelect: () => {
+        closePalette();
+        router.push("/showcase");
       },
     },
   ];

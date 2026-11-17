@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { offlineFetch } from "@/lib/offline/sync";
+import { useToast } from "@/components/ui/toast";
 
 interface StageSettingsModalProps {
   open: boolean;
@@ -35,6 +36,7 @@ export function StageSettingsModal({
   stages,
   onSuccess,
 }: StageSettingsModalProps) {
+  const { success, error: toastError } = useToast();
   const [newStageName, setNewStageName] = useState("");
   const [newStageAccent, setNewStageAccent] = useState("slate");
   const [isDoneStage, setIsDoneStage] = useState(false);
@@ -60,11 +62,13 @@ export function StageSettingsModal({
         }),
       });
 
+      const addedName = newStageName.trim();
       setNewStageName("");
       setIsDoneStage(false);
+      success("Stage created", `"${addedName}" column added`);
       onSuccess();
     } catch {
-      // ignore
+      toastError("Failed to add stage");
     } finally {
       setLoading(false);
     }
@@ -77,8 +81,13 @@ export function StageSettingsModal({
     }
     if (!confirm("Are you sure? Tasks in this stage will be deleted.")) return;
 
-    await offlineFetch(`/api/stages?id=${stageId}`, { method: "DELETE" });
-    onSuccess();
+    try {
+      await offlineFetch(`/api/stages?id=${stageId}`, { method: "DELETE" });
+      success("Stage deleted", "Workflow updated");
+      onSuccess();
+    } catch {
+      toastError("Failed to delete stage");
+    }
   };
 
   return (
@@ -181,7 +190,8 @@ export function StageSettingsModal({
               type="submit"
               variant="primary"
               size="sm"
-              disabled={loading || !newStageName.trim()}
+              loading={loading}
+              disabled={!newStageName.trim()}
             >
               <Plus className="h-3.5 w-3.5" />
               Add Stage
