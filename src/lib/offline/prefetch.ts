@@ -53,13 +53,24 @@ export async function prefetchRouteAndApis(
 ): Promise<void> {
   if (typeof window === "undefined") return;
 
-  // 1. Next.js route bundle prefetch
+  // 1. Next.js route bundle prefetch & HTML page caching
   if (router && typeof router.prefetch === "function") {
     try {
       router.prefetch(path);
     } catch {
       // ignore
     }
+  }
+
+  // Pre-cache the HTML document into CacheStorage so direct reloads work offline
+  if (typeof window !== "undefined" && "caches" in window) {
+    caches.open("daily-pages-v1").then((cache) => {
+      fetch(path)
+        .then((res) => {
+          if (res.ok) cache.put(path, res);
+        })
+        .catch(() => {});
+    }).catch(() => {});
   }
 
   // 2. Parallel API Pre-calling

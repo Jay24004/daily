@@ -19,6 +19,14 @@ export const CORE_OFFLINE_ENDPOINTS = [
   "/api/time-entries",
 ];
 
+export const CORE_HTML_ROUTES = [
+  "/",
+  "/overview",
+  "/projects",
+  "/activity",
+  "/settings/mcp",
+];
+
 export interface OfflineReadiness {
   cachedCount: number;
   total: number;
@@ -179,11 +187,32 @@ export async function checkOfflineReadiness(): Promise<OfflineReadiness> {
 }
 
 /**
- * Pre-warm missing core endpoints into IndexedDB
+ * Pre-warm missing core endpoints into IndexedDB & CacheStorage
  */
 export async function warmOfflineCache(): Promise<OfflineReadiness> {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     return checkOfflineReadiness();
+  }
+
+  // Pre-warm HTML document pages into CacheStorage for offline browser reloads
+  if (typeof window !== "undefined" && "caches" in window) {
+    try {
+      const pageCache = await caches.open("daily-pages-v1");
+      Promise.allSettled(
+        CORE_HTML_ROUTES.map(async (route) => {
+          try {
+            const pageRes = await fetch(route);
+            if (pageRes.ok) {
+              await pageCache.put(route, pageRes);
+            }
+          } catch {
+            // ignore
+          }
+        })
+      ).catch(() => {});
+    } catch {
+      // ignore
+    }
   }
 
   const current = await checkOfflineReadiness();

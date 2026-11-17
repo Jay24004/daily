@@ -15,6 +15,18 @@ export function ClientAppShell({ children }: { children: React.ReactNode }) {
 
   // Initialize and persist collapse state + Ctrl+B shortcut (shadcn convention)
   useEffect(() => {
+    // Register Service Worker for offline page loading
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register("/sw.js")
+        .then((reg) => {
+          reg.update().catch(() => {});
+        })
+        .catch((err) => {
+          console.warn("[PWA] Service worker registration failed:", err);
+        });
+    }
+
     try {
       const saved = localStorage.getItem("daily_sidebar_collapsed");
       if (saved === "true") {
