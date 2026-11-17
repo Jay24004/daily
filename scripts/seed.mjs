@@ -1,4 +1,5 @@
 import pg from "pg";
+import { applyMigrations } from "./migrate.mjs";
 
 const { Pool } = pg;
 
@@ -12,7 +13,8 @@ async function runSeed() {
   const client = await pool.connect();
 
   try {
-    console.log("Database connection established.");
+    console.log("Database connection established. Ensuring database schema exists...");
+    await applyMigrations(client);
 
     if (isReset) {
       console.log("Reset flag detected. Purging existing workspace data...");
