@@ -48,8 +48,8 @@ export function ActiveTimerBar() {
     const isBreak = pomodoroPhase !== "focus";
 
     return (
-      <div className="sticky top-0 z-40 w-full border-b border-zinc-800 bg-zinc-950/95 px-4 py-2 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+      <div className="sticky top-0 z-40 w-full border-b border-zinc-800 bg-zinc-950/95 px-3 sm:px-4 py-2 backdrop-blur-md">
+        <div className="mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-4 max-w-7xl">
           <div className="flex items-center gap-2.5">
             <span
               className={`h-2 w-2 rounded-full ${
@@ -103,8 +103,8 @@ export function ActiveTimerBar() {
   // Render Stopwatch Bar
   if (activeTimer) {
     return (
-      <div className="sticky top-0 z-40 w-full border-b border-zinc-800 bg-zinc-950/95 px-4 py-2 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+      <div className="sticky top-0 z-40 w-full border-b border-zinc-800 bg-zinc-950/95 px-3 sm:px-4 py-2 backdrop-blur-md">
+        <div className="mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-4 max-w-7xl">
           <div className="flex items-center gap-2.5">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
             <div className="flex items-center gap-2 text-xs">

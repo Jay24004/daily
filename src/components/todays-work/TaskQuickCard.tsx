@@ -115,7 +115,7 @@ export function TaskQuickCard({
           : "border-zinc-800/80"
       )}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 p-3.5 sm:p-4">
         {/* Left Section: Details */}
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
@@ -235,7 +235,7 @@ export function TaskQuickCard({
         </div>
 
         {/* Right Section: Stage Selector & Stopwatch Actions */}
-        <div className="flex flex-col items-end gap-2 shrink-0">
+        <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 pt-2.5 sm:pt-0 border-t border-zinc-800/60 sm:border-t-0 shrink-0">
           {/* Stage Dropdown Selector */}
           <Select
             value={task.stageId}

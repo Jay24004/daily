@@ -91,8 +91,8 @@ export function PomodoroWidget({ className }: PomodoroWidgetProps) {
       )}
     >
       {/* Header Phase Tabs */}
-      <div className="flex items-center justify-between border-b border-zinc-800/80 pb-3">
-        <div className="flex gap-1.5 rounded-lg bg-zinc-900 p-1 border border-zinc-800">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 pb-3">
+        <div className="flex flex-wrap gap-1 rounded-lg bg-zinc-900 p-1 border border-zinc-800">
           {(["focus", "short_break", "long_break"] as PomodoroPhase[]).map((phase) => (
             <button
               key={phase}

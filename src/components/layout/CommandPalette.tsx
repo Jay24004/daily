@@ -318,7 +318,7 @@ export function CommandPalette({
         {/* Palette Modal */}
         <DialogPrimitive.Content
           onKeyDown={handleKeyDown}
-          className="fixed left-[50%] top-[20%] z-50 w-full max-w-xl translate-x-[-50%] overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
+          className="fixed left-[50%] top-[10%] sm:top-[20%] z-50 w-[calc(100%-1.5rem)] sm:w-full max-w-xl translate-x-[-50%] overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
         >
           {/* Search Header */}
           <div className="flex items-center gap-3 border-b border-zinc-800/80 px-4 py-3">

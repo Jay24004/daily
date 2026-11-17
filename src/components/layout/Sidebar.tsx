@@ -18,6 +18,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Check,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,8 @@ interface SidebarProps {
   onToggleCollapse?: () => void;
   onQuickAdd?: () => void;
   onOpenCommandPalette?: () => void;
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
 }
 
 // Clean SVG for 100% Offline Ready status
@@ -281,6 +284,8 @@ export function Sidebar({
   onToggleCollapse,
   onQuickAdd,
   onOpenCommandPalette,
+  mobileOpen = false,
+  onMobileClose,
 }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -293,6 +298,7 @@ export function Sidebar({
     warmCache,
   } = useOfflineSync();
   const { success } = useToast();
+  const isEffectivelyCollapsed = collapsed && !mobileOpen;
 
   const handleWarmCache = async () => {
     await warmCache();
@@ -345,15 +351,23 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "fixed left-0 top-0 z-30 flex h-screen flex-col border-r border-zinc-800/80 bg-zinc-950/95 backdrop-blur-md transition-all duration-300 ease-in-out select-none",
-        collapsed ? "w-16 px-2 py-3 items-center" : "w-64 p-4"
+        "fixed left-0 top-0 z-50 md:z-30 flex h-screen flex-col border-r border-zinc-800/80 bg-zinc-950/95 backdrop-blur-md transition-all duration-300 ease-in-out select-none",
+        // Mobile off-canvas drawer vs Desktop persistent sidebar
+        mobileOpen
+          ? "translate-x-0 w-72 p-4 shadow-2xl"
+          : "-translate-x-full md:translate-x-0",
+        // Desktop collapse width
+        collapsed ? "md:w-16 md:px-2 md:py-3 md:items-center" : "md:w-64 md:p-4",
+        // Mobile base width & padding when open
+        !mobileOpen && "w-72 p-4"
       )}
     >
       {/* ======================================================== */}
       {/* 1. BRAND HEADER & COLLAPSE TOGGLE                        */}
       {/* ======================================================== */}
-      {collapsed ? (
-        <div className="flex flex-col items-center gap-1.5 w-full mb-3">
+      {/* Desktop Collapsed Header */}
+      {collapsed && (
+        <div className="hidden md:flex flex-col items-center gap-1.5 w-full mb-3">
           <Link
             href="/"
             title="Daily Tracker (Personal Workspace)"
@@ -371,46 +385,65 @@ export function Sidebar({
             </button>
           )}
         </div>
-      ) : (
-        <div className="mb-5 flex items-center justify-between px-1">
-          <Link
-            href="/"
-            title="Daily Tracker - Personal Workspace"
-            className="flex items-center gap-2.5 rounded-lg group min-w-0"
-          >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-900 border border-zinc-700/60 text-zinc-100 shadow-inner group-hover:border-zinc-500 transition-colors">
-              <Layers className="h-4 w-4 text-amber-400" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-sm font-semibold tracking-tight text-zinc-100 truncate">
-                Daily Tracker
-              </h1>
-              <p className="text-[10px] text-zinc-500 font-medium truncate">
-                Personal Workspace
-              </p>
-            </div>
-          </Link>
+      )}
 
+      {/* Desktop Expanded & Mobile Drawer Header */}
+      <div className={cn("mb-5 flex items-center justify-between px-1", collapsed && "md:hidden")}>
+        <Link
+          href="/"
+          onClick={() => onMobileClose?.()}
+          title="Daily Tracker - Personal Workspace"
+          className="flex items-center gap-2.5 rounded-lg group min-w-0"
+        >
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-900 border border-zinc-700/60 text-zinc-100 shadow-inner group-hover:border-zinc-500 transition-colors">
+            <Layers className="h-4 w-4 text-amber-400" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-sm font-semibold tracking-tight text-zinc-100 truncate">
+              Daily Tracker
+            </h1>
+            <p className="text-[10px] text-zinc-500 font-medium truncate">
+              Personal Workspace
+            </p>
+          </div>
+        </Link>
+
+        <div className="flex items-center gap-1">
+          {/* Mobile close button (X) */}
+          {onMobileClose && (
+            <button
+              onClick={onMobileClose}
+              title="Close menu"
+              className="md:hidden flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100 transition-colors cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+
+          {/* Desktop collapse toggle */}
           {onToggleCollapse && (
             <button
               onClick={onToggleCollapse}
               title="Collapse sidebar (Ctrl + B)"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-900 hover:text-zinc-200 transition-colors cursor-pointer"
+              className="hidden md:flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-900 hover:text-zinc-200 transition-colors cursor-pointer"
             >
               <PanelLeftClose className="h-4 w-4" />
             </button>
           )}
         </div>
-      )}
+      </div>
 
       {/* ======================================================== */}
       {/* 2. COMMAND PALETTE & QUICK ACTIONS                       */}
       {/* ======================================================== */}
-      {collapsed ? (
+      {isEffectivelyCollapsed ? (
         <div className="flex flex-col items-center gap-1.5 w-full mb-3">
           {onOpenCommandPalette && (
             <button
-              onClick={onOpenCommandPalette}
+              onClick={() => {
+                onOpenCommandPalette();
+                onMobileClose?.();
+              }}
               title="Search commands, projects, tasks (Ctrl + K)"
               className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900 transition-colors cursor-pointer"
             >
@@ -419,7 +452,10 @@ export function Sidebar({
           )}
           {onQuickAdd && (
             <button
-              onClick={onQuickAdd}
+              onClick={() => {
+                onQuickAdd();
+                onMobileClose?.();
+              }}
               title="Quick Add Task (N)"
               className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-amber-400 hover:border-zinc-700 transition-colors shadow-sm cursor-pointer"
             >
@@ -432,7 +468,10 @@ export function Sidebar({
           {onOpenCommandPalette && (
             <div className="w-full mb-2">
               <button
-                onClick={onOpenCommandPalette}
+                onClick={() => {
+                  onOpenCommandPalette();
+                  onMobileClose?.();
+                }}
                 className="flex w-full items-center justify-between rounded-lg border border-zinc-800/80 bg-zinc-900/60 px-3 py-1.5 text-xs text-zinc-400 hover:border-zinc-700 hover:bg-zinc-900/90 hover:text-zinc-200 transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-2">
@@ -449,7 +488,10 @@ export function Sidebar({
           {onQuickAdd && (
             <div className="w-full mb-4">
               <Button
-                onClick={onQuickAdd}
+                onClick={() => {
+                  onQuickAdd();
+                  onMobileClose?.();
+                }}
                 variant="primary"
                 className="w-full justify-center shadow-md text-xs font-semibold"
               >
@@ -467,7 +509,7 @@ export function Sidebar({
       <nav
         className={cn(
           "flex-1 w-full",
-          collapsed
+          isEffectivelyCollapsed
             ? "flex flex-col items-center space-y-1.5"
             : "space-y-1"
         )}
@@ -478,11 +520,12 @@ export function Sidebar({
             <Link
               key={item.href}
               href={item.href}
-              title={collapsed ? item.label : undefined}
+              title={isEffectivelyCollapsed ? item.label : undefined}
+              onClick={() => onMobileClose?.()}
               onMouseEnter={() => prefetchRouteAndApis(item.href, router)}
               className={cn(
                 "flex items-center rounded-lg transition-colors",
-                collapsed
+                isEffectivelyCollapsed
                   ? "h-9 w-9 justify-center"
                   : "gap-3 px-3 py-2 text-sm font-medium",
                 item.match
@@ -496,7 +539,7 @@ export function Sidebar({
                   item.match ? "text-zinc-100" : "text-zinc-500"
                 )}
               />
-              {!collapsed && <span>{item.label}</span>}
+              {!isEffectivelyCollapsed && <span>{item.label}</span>}
             </Link>
           );
         })}
@@ -507,7 +550,7 @@ export function Sidebar({
       {/* ======================================================== */}
       <div className="mt-auto w-full border-t border-zinc-900 pt-2.5 space-y-1.5">
         {/* Expanded: Minimal Single-Line Status with Popover */}
-        {!collapsed && (
+        {!isEffectivelyCollapsed && (
           <Popover>
             <PopoverTrigger asChild>
               <button
@@ -576,7 +619,7 @@ export function Sidebar({
         )}
 
         {/* Collapsed: Minimal Icon Status with Popover */}
-        {collapsed && (
+        {isEffectivelyCollapsed && (
           <div className="flex justify-center w-full">
             <Popover>
               <PopoverTrigger asChild>
@@ -637,7 +680,7 @@ export function Sidebar({
 
         {/* Sign Out Button */}
         <div className="w-full pt-1">
-          {collapsed ? (
+          {isEffectivelyCollapsed ? (
             <button
               onClick={handleLogout}
               title="Sign Out"

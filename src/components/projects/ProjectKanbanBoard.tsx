@@ -129,7 +129,7 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
 
   if (loading && !project) {
     return (
-      <div className="flex flex-col h-[calc(100vh-6rem)] space-y-4">
+      <div className="flex flex-col h-[calc(100dvh-7.5rem)] md:h-[calc(100vh-6rem)] space-y-4">
         {/* Header Skeleton */}
         <div className="flex flex-col gap-3 pb-4 border-b border-zinc-800/80 sm:flex-row sm:items-center sm:justify-between shrink-0">
           <div className="space-y-2">
@@ -167,7 +167,7 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-6rem)]">
+    <div className="flex flex-col h-[calc(100dvh-7.5rem)] md:h-[calc(100vh-6rem)]">
       {/* Top Header */}
       <div className="flex flex-col gap-3 pb-4 border-b border-zinc-800/80 sm:flex-row sm:items-center sm:justify-between shrink-0">
         <div>
@@ -213,7 +213,8 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
             size="sm"
           >
             <Settings2 className="h-3.5 w-3.5" />
-            <span>Customize Stages</span>
+            <span className="hidden sm:inline">Customize Stages</span>
+            <span className="sm:hidden">Stages</span>
           </Button>
 
           <Button
@@ -237,8 +238,8 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
       </div>
 
       {/* Kanban Board Columns Container */}
-      <div className="flex-1 overflow-x-auto pt-4 pb-2">
-        <div className="flex gap-4 h-full min-w-max items-start">
+      <div className="flex-1 overflow-x-auto pt-4 pb-2 snap-x snap-mandatory">
+        <div className="flex gap-3 sm:gap-4 h-full min-w-max items-start">
           {stages.map((stage, sIdx) => {
             const stageTasks = tasks.filter((t) => t.stageId === stage.id);
 
@@ -337,7 +338,7 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
                   }
                 }}
                 className={cn(
-                  "flex flex-col w-80 rounded-xl border bg-zinc-950/60 p-3 h-full max-h-full transition-colors duration-150",
+                  "flex flex-col w-[85vw] max-w-xs sm:w-80 shrink-0 snap-start rounded-xl border bg-zinc-950/60 p-3 h-full max-h-full transition-colors duration-150",
                   dragOverStageId === stage.id
                     ? "border-sky-500/70 bg-sky-950/15 ring-2 ring-sky-500/20"
                     : "border-zinc-800/80"
@@ -485,22 +486,22 @@ export function ProjectKanbanBoard({ projectId }: ProjectKanbanBoardProps) {
                           {/* Card Action Row: Timer & Column Shifters */}
                           <div className="mt-3 flex items-center justify-between border-t border-zinc-800/60 pt-2 text-xs">
                             {/* Column Shifters */}
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1.5 sm:gap-1">
                               <button
                                 disabled={sIdx === 0}
                                 onClick={() => handleAdjacentMove(t, "prev")}
-                                className="p-1 rounded text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                                className="p-1.5 sm:p-1 rounded bg-zinc-800/60 sm:bg-transparent text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 disabled:opacity-20 disabled:pointer-events-none transition-colors"
                                 title="Move to previous stage"
                               >
-                                <ArrowLeft className="h-3 w-3" />
+                                <ArrowLeft className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                               </button>
                               <button
                                 disabled={sIdx === stages.length - 1}
                                 onClick={() => handleAdjacentMove(t, "next")}
-                                className="p-1 rounded text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                                className="p-1.5 sm:p-1 rounded bg-zinc-800/60 sm:bg-transparent text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 disabled:opacity-20 disabled:pointer-events-none transition-colors"
                                 title="Move to next stage"
                               >
-                                <ArrowRight className="h-3 w-3" />
+                                <ArrowRight className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                               </button>
                             </div>
 

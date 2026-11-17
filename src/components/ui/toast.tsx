@@ -86,7 +86,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {/* Toast Notification Container */}
       <div
         aria-live="polite"
-        className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none p-2 sm:p-0"
+        className="fixed bottom-16 sm:bottom-4 right-3 sm:right-4 left-3 sm:left-auto max-w-sm z-50 flex flex-col gap-2 pointer-events-none"
       >
         {toasts.map((t) => (
           <div
