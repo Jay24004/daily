@@ -4,15 +4,15 @@ services:
     container_name: daily-db-dev
     restart: unless-stopped
     environment:
-      POSTGRES_USER: daily_user
-      POSTGRES_PASSWORD: daily_pass
-      POSTGRES_DB: daily_db
+      POSTGRES_USER: ${POSTGRES_USER:-daily_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-daily_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-daily_db}
     ports:
       - "5432:5432"
     volumes:
       - daily_dev_db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U daily_user -d daily_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-daily_user} -d ${POSTGRES_DB:-daily_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -26,10 +26,10 @@ services:
     ports:
       - "3000:3000"
     environment:
-      DATABASE_URL: postgresql://daily_user:daily_pass@daily-db-dev:5432/daily_db
-      NEXT_PUBLIC_APP_URL: http://localhost:3000
-      APP_PASSWORD: admin
-      JWT_SECRET: super_secret_jwt_and_session_signing_key_at_least_32_chars_long
+      DATABASE_URL: postgresql://${POSTGRES_USER:-daily_user}:${POSTGRES_PASSWORD:-daily_pass}@daily-db-dev:5432/${POSTGRES_DB:-daily_db}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      APP_PASSWORD: ${APP_PASSWORD:-admin}
+      JWT_SECRET: ${JWT_SECRET:-super_secret_jwt_and_session_signing_key_at_least_32_chars_long}
       NODE_ENV: development
     volumes:
       - .:/app
